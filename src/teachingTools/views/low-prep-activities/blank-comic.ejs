@@ -7,7 +7,7 @@
   <title>空白漫画模板 · Blank Comic Template Maker - Chen Laoshi's Teaching Toolkit</title>
   <%- include('../partials/seo', { pageDescription: 'Make a printable blank comic strip template: 3, 4 or 6 panels in a grid, mixed or slanted layout, with empty speech, thought, shout and caption bubbles. Students draw and write their own story. 空白漫画模板：选格数和版式，配空白气泡，打印后让学生自己画、自己写。' }) %>
   <link rel="stylesheet" href="/stylesheets/site-theme.css">
-  <link rel="stylesheet" href="/low-prep/blank-comic/blank-comic.css?v=1">
+  <link rel="stylesheet" href="/low-prep/blank-comic/blank-comic.css?v=2">
   <style>@page { size: A4 portrait; margin: 0; }</style>
 </head>
 <body class="bc-page">
@@ -16,7 +16,7 @@
       <div>
         <a href="/teaching-tools#low-prep-activities" class="back-btn back-btn--light"><%= L('← Back to Teaching Tools', '← 返回教学工具') %></a>
         <h1>💭 <%= L('Blank Comic Template Maker', '空白漫画模板') %></h1>
-        <p><%= L('Choose a layout, give each panel empty bubbles, then print. Students draw the characters and write the story themselves.', '选版式，给每格配上空白气泡，打印后让学生自己画人物、编故事、写对话。') %></p>
+        <p><%= L('Design one page panel by panel, or let it make a whole stack of different pages at once. Print, and students draw the characters and write the story themselves.', '可以一格一格设计一页，也可以一次随机生成很多页、每页版式都不同。打印后让学生自己挑、自己画人物、编故事、写对话。') %></p>
       </div>
       <div class="bc-top-actions">
         <button id="bcReset" type="button" class="bc-btn bc-btn-ghost">↺ <%= L('Reset', '重置') %></button>
@@ -24,9 +24,52 @@
       </div>
     </header>
 
-    <div class="bc-layout">
+    <div class="bc-layout" id="bcLayout">
       <section class="bc-panel bc-page-settings" aria-label="<%= L('Page settings', '整页设置') %>">
-        <h2><%= L('Page', '整页版式') %></h2>
+        <div class="bc-seg bc-mode" role="radiogroup" aria-label="<%= L('Mode', '模式') %>" data-field="mode">
+          <button type="button" data-value="design">✏️ <%= L('Design one page', '设计一页') %></button>
+          <button type="button" data-value="random">🎲 <%= L('Random pages', '随机多页') %></button>
+        </div>
+
+        <div id="bcRandomPage" hidden>
+        <h2 class="bc-h2-top"><%= L('Random pages', '随机多页') %></h2>
+        <p class="bc-note"><%= L('Every page gets a different layout. Print a stack and let students pick the one they like.', '每页版式都不一样，打印一叠，学生自己挑喜欢的。') %></p>
+        <p class="bc-label"><label for="bcPageCount"><%= L('Pages', '页数') %></label></p>
+        <div class="bc-stepper">
+          <button type="button" id="bcPageMinus" aria-label="<%= L('Fewer pages', '减少一页') %>">−</button>
+          <input type="number" id="bcPageCount" min="1" max="30" step="1" inputmode="numeric">
+          <button type="button" id="bcPagePlus" aria-label="<%= L('More pages', '增加一页') %>">+</button>
+          <span class="bc-note"><%= L('up to 30', '最多 30 页') %></span>
+        </div>
+
+        <p class="bc-label" id="bcDensityLabel"><%= L('Panels per page', '每页格数') %></p>
+        <div class="bc-seg bc-seg-wrap" role="radiogroup" aria-labelledby="bcDensityLabel" data-field="density">
+          <button type="button" data-value="few"><%= L('Few (3–4)', '少（3–4 格）') %></button>
+          <button type="button" data-value="mid"><%= L('Some (5–6)', '中（5–6 格）') %></button>
+          <button type="button" data-value="many"><%= L('Many (7–8)', '多（7–8 格）') %></button>
+          <button type="button" data-value="mix"><%= L('Mixed (3–8)', '混合（3–8 格）') %></button>
+        </div>
+
+        <p class="bc-label" id="bcSlantLabel"><%= L('Slanted lines', '斜线') %></p>
+        <div class="bc-seg" role="radiogroup" aria-labelledby="bcSlantLabel" data-field="slant">
+          <button type="button" data-value="none"><%= L('None', '不要') %></button>
+          <button type="button" data-value="some"><%= L('A few', '少量') %></button>
+          <button type="button" data-value="lots"><%= L('Lots', '多') %></button>
+        </div>
+
+        <p class="bc-label" id="bcBubblesLabel"><%= L('Bubbles', '气泡') %></p>
+        <div class="bc-seg" role="radiogroup" aria-labelledby="bcBubblesLabel" data-field="bubbles">
+          <button type="button" data-value="blank"><%= L('Panels only', '全部空白') %></button>
+          <button type="button" data-value="random"><%= L('Add some at random', '随机放一些') %></button>
+        </div>
+
+        <button id="bcRerollAll" type="button" class="bc-btn bc-btn-soft">🎲 <%= L('New layouts for all pages', '全部重新生成') %></button>
+        <p class="bc-note bc-status" role="status"></p>
+        <p class="bc-hint">ⓘ <%= L('Not happy with one page? Click “New layout” above it to change only that page.', '某一页不满意，点它上面的“换这一页”，只换那一页。') %></p>
+        </div>
+
+        <div id="bcDesignPage">
+        <h2 class="bc-h2-top"><%= L('Page', '整页版式') %></h2>
         <p class="bc-label" id="bcCountLabel"><%= L('Panels', '格数') %></p>
         <div class="bc-seg" role="radiogroup" aria-labelledby="bcCountLabel" data-field="count">
           <button type="button" data-value="3"><%= L('3 panels', '三格') %></button>
@@ -41,6 +84,8 @@
           <button type="button" data-value="slant"><span class="bc-thumb" data-thumb="slant"></span><%= L('Slanted', '漫画斜格') %></button>
         </div>
 
+        </div>
+
         <h2 class="bc-h2-gap"><%= L('Header', '页头信息') %></h2>
         <label class="bc-check"><input type="checkbox" id="bcShowTitle"> <%= L('Title', '标题') %></label>
         <input type="text" id="bcTitleText" class="bc-input" maxlength="30" placeholder="<%= L('Leave empty for a blank line', '不填就留一条横线手写') %>">
@@ -51,15 +96,16 @@
         <p class="bc-note">A4 · <%= L('portrait', '纵向') %></p>
         <label class="bc-check"><input type="checkbox" id="bcBinding"> <%= L('Binding margin on the left (20 mm)', '左侧预留装订边（20 mm）') %></label>
 
-        <p class="bc-hint">ⓘ <%= L('Click a panel in the preview to give it its own bubbles.', '点击预览里的画格，单独设置气泡。') %></p>
+        <p class="bc-hint bc-design-only">ⓘ <%= L('Click a panel in the preview to give it its own bubbles.', '点击预览里的画格，单独设置气泡。') %></p>
       </section>
 
       <section class="bc-preview" aria-label="<%= L('Preview', '预览') %>">
-        <p class="bc-preview-bar"><span class="bc-live"><%= L('Live preview', '实时预览') %></span> A4 · <%= L('portrait', '纵向') %></p>
-        <div class="bc-stage"><div id="bcSheet" class="bc-sheet"></div></div>
+        <p class="bc-preview-bar"><span class="bc-live"><%= L('Live preview', '实时预览') %></span> <span id="bcPreviewInfo">A4 · <%= L('portrait', '纵向') %></span></p>
+        <div class="bc-stage" id="bcStageOne"><div id="bcSheet" class="bc-sheet"></div></div>
+        <div class="bc-pages" id="bcPages" hidden></div>
       </section>
 
-      <section class="bc-panel bc-cell-settings" aria-label="<%= L('Panel settings', '画格设置') %>">
+      <section class="bc-panel bc-cell-settings" id="bcCellSettings" aria-label="<%= L('Panel settings', '画格设置') %>">
         <h2 id="bcCellTitle"></h2>
         <p class="bc-note"><%= L('Changes apply to this panel only.', '仅修改当前画格。') %></p>
 
@@ -102,7 +148,7 @@
         </div>
 
         <button id="bcApplyAll" type="button" class="bc-btn bc-btn-soft"><%= L('Apply to all panels', '应用到所有画格') %></button>
-        <p id="bcStatus" class="bc-note" role="status"></p>
+        <p id="bcStatus" class="bc-note bc-status" role="status"></p>
       </section>
     </div>
   </main>
@@ -110,7 +156,7 @@
   <%- include('../partials/tool-guide', { toolGuide: toolGuide }) %>
 
   <script>window.BC_LANG = <%- JSON.stringify(zh ? 'zh' : 'en') %>;</script>
-  <script src="/low-prep/blank-comic/blank-comic.js?v=1" defer></script>
+  <script src="/low-prep/blank-comic/blank-comic.js?v=2" defer></script>
   <script src="/javascripts/account-coming-soon.js"></script>
   <script src="/javascripts/milk-tea-footer.js"></script>
 </body>

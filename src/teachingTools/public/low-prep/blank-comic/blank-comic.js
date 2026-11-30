@@ -6,7 +6,8 @@
  * printed page; editing aids (selection, panel numbers, binding zone) sit in
  * <g class="bc-ui"> layers that print CSS hides.
  *
- * Layouts are fixed, not random. Each is a list of rows: a row lies between
+ * The designer's layouts are fixed; "random pages" mode generates new ones
+ * from a seed (see generateLayout). Either way a layout is a list of rows: a row lies between
  * two horizontal lines (given as [y at left, y at right], so they can slant)
  * and is cut into panels by vertical lines (given as [x at top, x at bottom]).
  * Coordinates are 0–1 over the comic area; panels come out in reading order.
@@ -56,8 +57,7 @@
   function lineY(line, x) { return line[0] + (line[1] - line[0]) * x; }
 
   // Unit-space quads [TL, TR, BR, BL] in reading order.
-  function unitPanels(count, arrange) {
-    var spec = LAYOUTS[count][arrange];
+  function unitPanels(spec) {
     var out = [];
     spec.cuts.forEach(function (cuts, r) {
       var top = spec.lines[r], bottom = spec.lines[r + 1];
@@ -108,11 +108,14 @@
 
   function headerHeight(s) { return (s.showTitle || s.showName || s.showDate) ? 15 : 0; }
 
+  // A generated page carries its own layout; the designer uses the fixed ones.
+  function layoutOf(s) { return s.layout || LAYOUTS[s.count][s.arrange]; }
+
   function pagePanels(s) {
     var m = margins(s);
     var x0 = m.left, y0 = m.top + headerHeight(s);
     var w = PAGE_W - m.left - m.right, h = PAGE_H - m.bottom - y0;
-    return unitPanels(s.count, s.arrange).map(function (quad) {
+    return unitPanels(layoutOf(s)).map(function (quad) {
       var mm = quad.map(function (p) { return [x0 + p[0] * w, y0 + p[1] * h]; });
       return inset(mm, GAP / 2);
     });
@@ -245,6 +248,107 @@
     return withTail(body, [[x1, baseY], [x2, baseY], [tipX, tipY]], sw);
   }
 
+  // ---------- random pages ----------
+
+  // Small seeded generator, so a page keeps its layout until it is re-rolled.
+  function rng(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function newSeed() { return Math.floor(Math.random() * 4294967296) >>> 0; }
+
+  var DENSITY = { few: [3, 4], mid: [5, 6], many: [7, 8], mix: [3, 8] };
+  var SLANT = { none: 0, some: 0.3, lots: 0.7 };
+  var MIN_PANEL_W = 34, MIN_PANEL_H = 32;   // smallest drawable panel (mm, upright part)
+
+  // Layouts are checked on the tightest page (header + binding on), so turning
+  // those off later can only make panels bigger.
+  function probePanels(spec) {
+    return pagePanels({ layout: spec, showTitle: true, showName: true, showDate: true, binding: true });
+  }
+
+  function generateLayout(seed, opts) {
+    var r = rng(seed);
+    var range = DENSITY[opts.density] || DENSITY.mid;
+    var p = SLANT[opts.slant] == null ? SLANT.some : SLANT[opts.slant];
+    var pick = function (lo, hi) { return lo + Math.floor(r() * (hi - lo + 1)); };
+    var sign = function () { return r() < 0.5 ? -1 : 1; };
+    var spec;
+    for (var attempt = 0; attempt < 60; attempt++) {
+      var total = pick(range[0], range[1]);
+      var rows = pick(Math.max(2, Math.ceil(total / 3)), Math.min(4, total));
+      var counts = [];
+      for (var i = 0; i < rows; i++) counts.push(1);
+      for (var left = total - rows; left > 0;) {
+        var k = Math.floor(r() * rows);
+        if (counts[k] < 3) { counts[k]++; left--; }
+      }
+      // row heights: a row holding one panel gets a little more room
+      var weights = counts.map(function (c) { return (0.75 + r() * 0.6) * (c === 1 ? 1.2 : 1); });
+      var sum = weights.reduce(function (a, b) { return a + b; }, 0);
+      var lines = [[0, 0]], y = 0;
+      for (i = 0; i < rows - 1; i++) {
+        y += weights[i] / sum;
+        var d = r() < p ? (0.012 + r() * 0.022) * sign() : 0;
+        lines.push([y + d, y - d]);
+      }
+      lines.push([1, 1]);
+      var cuts = counts.map(function (c) {
+        var ws = [], s2 = 0;
+        for (var j = 0; j < c; j++) { ws.push(0.8 + r() * 0.6); s2 += ws[j]; }
+        var out = [], x = 0;
+        for (j = 0; j < c - 1; j++) {
+          x += ws[j] / s2;
+          var dx = r() < p ? (0.025 + r() * 0.05) * sign() : 0;
+          out.push([x + dx, x - dx]);
+        }
+        return out;
+      });
+      spec = { lines: lines, cuts: cuts, total: total };
+      var ok = probePanels(spec).every(function (q) {
+        var sr = safeRect(q, 0);
+        return sr.w >= MIN_PANEL_W && sr.h >= MIN_PANEL_H;
+      });
+      if (ok) return spec;
+    }
+    return spec; // practically unreachable; the last try is still a valid grid shape
+  }
+
+  function layoutKey(spec) {
+    var round = function (v) { return Math.round(v * 20); };
+    return JSON.stringify([spec.lines.map(function (l) { return l.map(round); }), spec.cuts.map(function (c) { return c.length; })]);
+  }
+
+  var BUBBLE_POOL = ['ellipse', 'ellipse', 'ellipse', 'ellipse', 'rounded', 'rounded', 'thought', 'thought', 'caption', 'caption', 'burst'];
+
+  // Random empty bubbles for one generated page (its own stream, so switching
+  // bubbles on and off never changes the layout).
+  function randomCells(seed, spec) {
+    var r = rng((seed ^ 0x9E3779B9) >>> 0);
+    var any = (function (list) { return function () { return list[Math.floor(r() * list.length)]; }; });
+    var burstUsed = false;
+    return probePanels(spec).map(function (q) {
+      var rect = safeRect(q, PAD + PANEL_STROKE / 2);
+      if (rect.w < 30 || rect.h < 28 || r() < 0.3) return blankCell();
+      var style = any(BUBBLE_POOL)();
+      if (style === 'burst' && burstUsed) style = 'ellipse';
+      if (style === 'burst') burstUsed = true;
+      var cell = { style: style, num: 1, size: rect.w > 70 && rect.h > 60 ? (r() < 0.5 ? 'l' : 'm') : (r() < 0.6 ? 'm' : 's'),pos1: any(['tl', 'tr', 'tl', 'tr', 'bl', 'br'])(), pos2: 'top' };
+      if (style === 'caption') cell.pos1 = r() < 0.7 ? 'tl' : 'bl';
+      if ((style === 'ellipse' || style === 'rounded') && rect.w > 80 && r() < 0.35) {
+        cell.num = 2;
+        cell.pos2 = rect.h > 70 && r() < 0.4 ? 'diag' : 'top';
+      }
+      return cell;
+    });
+  }
+
   // ---------- header ----------
 
   function textWidth(str, size) {
@@ -307,7 +411,46 @@
       { style: 'burst', num: 1, size: 'm', pos1: 'tl', pos2: 'top' },
       blankCell()
     ];
-    return { count: 6, arrange: 'grid', showTitle: true, titleText: '', showName: true, showDate: true, binding: false, cells: cells, selected: 0 };
+    return { count: 6, arrange: 'grid', showTitle: true, titleText: '', showName: true, showDate: true, binding: false, cells: cells, selected: 0,
+      mode: 'design', rnd: { pages: 8, density: 'mid', slant: 'some', bubbles: 'blank' }, pages: [] };
+  }
+
+  var MAX_PAGES = 30;
+
+  // One generated page: its seed and the layout made from it. Pages in one
+  // set never repeat a layout.
+  function makePage(taken) {
+    var seed, spec, key;
+    for (var i = 0; i < 25; i++) {
+      seed = newSeed();
+      spec = generateLayout(seed, state.rnd);
+      key = layoutKey(spec);
+      if (!taken[key]) break;
+    }
+    taken[key] = true;
+    return { seed: seed, layout: spec, key: key };
+  }
+
+  function takenKeys(except) {
+    var taken = {};
+    state.pages.forEach(function (pg, i) { if (i !== except) taken[pg.key] = true; });
+    return taken;
+  }
+
+  function fillPages(fresh) {
+    if (fresh) state.pages = [];
+    var taken = takenKeys(-1);
+    state.pages = state.pages.slice(0, state.rnd.pages);
+    while (state.pages.length < state.rnd.pages) state.pages.push(makePage(taken));
+  }
+
+  function pageState(pg) {
+    return {
+      layout: pg.layout, count: pg.layout.total,
+      cells: state.rnd.bubbles === 'random' ? randomCells(pg.seed, pg.layout) : [],
+      showTitle: state.showTitle, titleText: state.titleText, showName: state.showName, showDate: state.showDate,
+      binding: state.binding, selected: -1
+    };
   }
 
   function cellFor(i) {
@@ -334,6 +477,7 @@
           '<line x1="' + m.left + '" y1="0" x2="' + m.left + '" y2="' + PAGE_H + '" stroke="#bf7f35" stroke-width="0.35" stroke-dasharray="2 1.5"/>' +
           '<text x="' + n(m.left / 2) + '" y="' + n(PAGE_H / 2) + '" font-size="4" fill="#9a6a2a" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90 ' + n(m.left / 2) + ' ' + n(PAGE_H / 2) + ')">' + T('Binding area · not printed', '装订区 · 不打印') + '</text></g>';
       }
+      if (opts.noHits) panels = [];
       ui += '<g class="bc-ui bc-hits">';
       panels.forEach(function (quad, i) {
         var on = i === s.selected;
@@ -367,7 +511,7 @@
 
   function drawThumbs() {
     document.querySelectorAll('[data-thumb]').forEach(function (el) {
-      var quads = unitPanels(state.count, el.dataset.thumb).map(function (q) {
+      var quads = unitPanels(LAYOUTS[state.count][el.dataset.thumb]).map(function (q) {
         return inset(q.map(function (p) { return [2 + p[0] * 36, 2 + p[1] * 46]; }), 1.2);
       });
       el.innerHTML = '<svg viewBox="0 0 40 50" aria-hidden="true">' + quads.map(function (q) {
@@ -384,15 +528,19 @@
     });
   }
 
-  function syncControls() {
-    setSeg('count', state.count);
-    setSeg('arrange', state.arrange);
+  function syncHeader() {
     $('bcShowTitle').checked = state.showTitle;
     $('bcTitleText').value = state.titleText;
     $('bcTitleText').disabled = !state.showTitle;
     $('bcShowName').checked = state.showName;
     $('bcShowDate').checked = state.showDate;
     $('bcBinding').checked = state.binding;
+  }
+
+  function syncControls() {
+    setSeg('count', state.count);
+    setSeg('arrange', state.arrange);
+    syncHeader();
     var cell = cellFor(state.selected);
     $('bcCellTitle').textContent = T('Panel ' + (state.selected + 1) + ' settings', '第 ' + (state.selected + 1) + ' 格设置');
     setSeg('style', cell.style);
@@ -407,16 +555,50 @@
     drawThumbs();
   }
 
+  function renderPages() {
+    var html = '';
+    state.pages.forEach(function (pg, i) {
+      html += '<figure class="bc-pcard">' +
+        '<figcaption class="bc-pcard-bar"><span>' + esc(T('Page ' + (i + 1), '第 ' + (i + 1) + ' 页')) + '</span>' +
+        '<button type="button" class="bc-reroll" data-page="' + i + '">🔄 ' + esc(T('New layout', '换这一页')) + '</button></figcaption>' +
+        '<div class="bc-sheet">' + buildSvg(pageState(pg), { ui: true, noHits: true }) + '</div></figure>';
+    });
+    $('bcPages').innerHTML = html;
+  }
+
   function render() {
+    var random = state.mode === 'random';
+    document.documentElement.classList.toggle('bc-multi', random);
+    $('bcLayout').classList.toggle('is-random', random);
+    setSeg('mode', state.mode);
+    $('bcDesignPage').hidden = random;
+    $('bcRandomPage').hidden = !random;
+    $('bcStageOne').hidden = random;
+    $('bcPages').hidden = !random;
+    $('bcCellSettings').hidden = random;
+    if (random && !state.pages.length) fillPages(true);
+    $('bcPreviewInfo').textContent = random
+      ? T(state.pages.length + ' pages · each one different', '共 ' + state.pages.length + ' 页 · 每页版式都不一样')
+      : T('A4 · portrait', 'A4 · 纵向');
+    if (random) {
+      $('bcPageCount').value = state.rnd.pages;
+      setSeg('density', state.rnd.density);
+      setSeg('slant', state.rnd.slant);
+      setSeg('bubbles', state.rnd.bubbles);
+      renderPages();
+      syncHeader();
+      return;
+    }
     if (state.selected >= state.count) state.selected = state.count - 1;
     $('bcSheet').innerHTML = buildSvg(state, { ui: true });
     syncControls();
   }
 
   function status(msg) {
-    $('bcStatus').textContent = msg;
+    var els = document.querySelectorAll('.bc-status');
+    els.forEach(function (el) { el.textContent = msg; });
     clearTimeout(status.t);
-    status.t = setTimeout(function () { $('bcStatus').textContent = ''; }, 2500);
+    status.t = setTimeout(function () { els.forEach(function (el) { el.textContent = ''; }); }, 2500);
   }
 
   function onSeg(field, value) {
@@ -427,6 +609,13 @@
       while (state.cells.length < state.count) state.cells.push(blankCell());
     } else if (field === 'arrange') {
       state.arrange = value;
+    } else if (field === 'mode') {
+      state.mode = value;
+    } else if (field === 'density' || field === 'slant') {
+      state.rnd[field] = value;
+      fillPages(true);
+    } else if (field === 'bubbles') {
+      state.rnd.bubbles = value;
     } else {
       var cell = cellFor(state.selected);
       cell[field] = field === 'num' ? Number(value) : value;
@@ -470,8 +659,33 @@
       render();
       status(T('Copied to all ' + state.count + ' panels.', '已应用到全部 ' + state.count + ' 格。'));
     });
+    function setPageCount(v) {
+      v = Math.max(1, Math.min(MAX_PAGES, Math.round(Number(v)) || 1));
+      state.rnd.pages = v;
+      fillPages(false);
+      render();
+    }
+    $('bcPageCount').addEventListener('change', function () { setPageCount(this.value); });
+    $('bcPageMinus').addEventListener('click', function () { setPageCount(state.rnd.pages - 1); });
+    $('bcPagePlus').addEventListener('click', function () { setPageCount(state.rnd.pages + 1); });
+    $('bcRerollAll').addEventListener('click', function () {
+      fillPages(true);
+      render();
+      status(T('New layouts for all ' + state.pages.length + ' pages.', '已重新生成全部 ' + state.pages.length + ' 页。'));
+    });
+    $('bcPages').addEventListener('click', function (e) {
+      var btn = e.target.closest('.bc-reroll');
+      if (!btn) return;
+      var i = Number(btn.dataset.page);
+      state.pages[i] = makePage(takenKeys(i));
+      render();
+      var again = document.querySelector('.bc-reroll[data-page="' + i + '"]');
+      if (again) again.focus();
+    });
     $('bcReset').addEventListener('click', function () {
+      var mode = state.mode;
       state = defaults();
+      state.mode = mode;
       render();
       status(T('Back to the default template.', '已恢复默认模板。'));
     });
@@ -484,6 +698,9 @@
   window.ChenBlankComic = {
     state: function () { return state; },
     layouts: LAYOUTS,
+    generateLayout: generateLayout,
+    randomCells: randomCells,
+    pageState: pageState,
     pagePanels: pagePanels,
     safeRect: safeRect,
     bubbleBoxes: bubbleBoxes,

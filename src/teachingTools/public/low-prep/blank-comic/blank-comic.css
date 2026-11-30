@@ -59,6 +59,26 @@
 .bc-hit:focus-visible { stroke: #e2a93b; }
 .bc-hit.is-on { stroke: #2f7d4a; fill: rgba(47, 125, 74, .04); }
 
+/* mode switch + random pages */
+.bc-mode { margin-bottom: 14px; }
+.bc-mode button { padding: 10px 6px; font-weight: 700; }
+.bc-h2-top { margin-top: 4px !important; }
+.bc-stepper { display: flex; align-items: center; gap: 6px; }
+.bc-stepper button { width: 36px; height: 36px; border: 1px solid #c9d6c2; border-radius: 9px; background: #fff; color: #194f45; font: inherit; font-size: 1.2rem; font-weight: 700; cursor: pointer; }
+.bc-stepper button:hover { background: #f4f8f1; }
+.bc-stepper input { width: 64px; height: 36px; box-sizing: border-box; padding: 4px 6px; border: 1px solid #c9d6c2; border-radius: 9px; font: inherit; font-weight: 700; text-align: center; }
+.bc-stepper .bc-note { margin-left: 4px; }
+.bc-stepper button:focus-visible, .bc-reroll:focus-visible { outline: 3px solid #e2a93b; outline-offset: 2px; }
+.bc-layout.is-random { grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); }
+.bc-layout.is-random .bc-design-only { display: none; }
+.bc-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; padding: 14px; border-radius: 14px; background: #e4e0d4; }
+.bc-pages[hidden], .bc-stage[hidden], .bc-panel[hidden] { display: none; }
+.bc-pcard { margin: 0; }
+.bc-pcard-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: #33413a; font-size: .9rem; font-weight: 700; }
+.bc-reroll { padding: 5px 10px; border: 1px solid #9cc3a6; border-radius: 8px; background: #fffdf7; color: #194f45; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.bc-reroll:hover { background: #e9f3e6; }
+.bc-pcard .bc-sheet { max-width: none; }
+
 @media (max-width: 1100px) {
   .bc-layout { grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); }
   .bc-cell-settings { grid-column: 1 / -1; }
@@ -81,4 +101,11 @@
   .bc-wrap, .bc-layout, .bc-preview, .bc-stage { display: block; max-width: none; margin: 0; padding: 0; border-radius: 0; background: none; }
   .bc-sheet { width: 210mm; height: 297mm; max-width: none; box-shadow: none; aspect-ratio: auto; break-inside: avoid; page-break-after: avoid; }
   .bc-svg { width: 210mm; height: 297mm; }
+  /* random pages: one generated page per sheet of paper */
+  html.bc-multi, html.bc-multi body.bc-page { height: auto; overflow: visible; }
+  .bc-pages { display: block !important; padding: 0; gap: 0; border-radius: 0; background: none; }
+  .bc-pages[hidden], .bc-stage[hidden] { display: none !important; }
+  .bc-pcard-bar { display: none !important; }
+  .bc-pcard { break-after: page; page-break-after: always; }
+  .bc-pcard:last-child { break-after: auto; page-break-after: auto; }
 }
