@@ -75,7 +75,7 @@
   function wordChips(words, opts) {
     if (!words.length) return '';
     return '<div class="sc-words"><span class="sc-label">' + T('Use these words', '一定要用到') + '</span>' + words.map(function (w) {
-      return '<span class="sc-word"><b>' + esc(w.zh) + '</b>' + (opts.pinyin && w.py ? '<i>' + esc(w.py) + '</i>' : '') + (opts.english && w.en ? '<small>' + esc(w.en) + '</small>' : '') + '</span>';
+      return '<span class="sc-word' + (opts.pinyin ? ' sc-ruby' : '') + '"><b>' + (opts.pinyin ? rubyText(w.zh, w.py) : esc(w.zh)) + '</b>' + (opts.english && w.en ? '<small>' + esc(w.en) + '</small>' : '') + '</span>';
     }).join('') + '<span class="sc-tick">' + T('Tick each word when you use it', '用到一个就打个勾') + ' ☐</span></div>';
   }
 
@@ -83,13 +83,12 @@
     var r = scene[side];
     var letter = side === 'a' ? 'A' : 'B';
     var patterns = scene.patterns.map(function (p) {
-      var py = p.auto ? (opts.pinyin ? pinyin(p.zh) : '') : (opts.pinyin ? p.py : '');
-      return '<li><span class="sc-zh">' + esc(p.zh) + '</span>' + (py ? '<span class="sc-py">' + esc(py) + '</span>' : '') + (opts.english && p.en ? '<small>' + esc(p.en) + '</small>' : '') + '</li>';
+      return '<li' + (opts.pinyin ? ' class="sc-ruby"' : '') + '><span class="sc-zh">' + (opts.pinyin ? rubyText(p.zh, p.auto ? '' : p.py) : esc(p.zh)) + '</span>' + (opts.english && p.en ? '<small>' + esc(p.en) + '</small>' : '') + '</li>';
     }).join('');
     return '<div class="sc-card sc-card-' + side + '">' +
       '<div class="sc-card-head"><span class="sc-icon">' + scene.icon + '</span><span><b>' + esc(scene.zh) + '</b>' + (opts.english && scene.en ? '<small>' + esc(scene.en) + '</small>' : '') + '</span><span class="sc-letter">' + letter + '</span></div>' +
       '<p class="sc-role">' + T('You are', '你是') + ' <b>' + esc(r.role) + '</b>' + (opts.english && r.roleEn ? ' <small>(' + esc(r.roleEn) + ')</small>' : '') + '</p>' +
-      (r.task ? '<p class="sc-task">' + esc(r.task) + (opts.pinyin ? '<span class="sc-py">' + esc(r.taskPy || pinyin(r.task)) + '</span>' : '') + (opts.english && r.taskEn ? '<small>' + esc(r.taskEn) + '</small>' : '') + '</p>' : '') +
+      (r.task ? '<p class="sc-task' + (opts.pinyin ? ' sc-ruby' : '') + '">' + (opts.pinyin ? rubyText(r.task, r.taskPy) : esc(r.task)) + (opts.english && r.taskEn ? '<small>' + esc(r.taskEn) + '</small>' : '') + '</p>' : '') +
       (patterns ? '<div class="sc-patterns"><span class="sc-label">' + T('You can say', '可以这样说') + '</span><ul>' + patterns + '</ul></div>' : '') +
       wordChips(words, opts) +
       '</div>';
@@ -168,14 +167,29 @@
     var chars = text.split(''), html = '', k = at;
     chars.forEach(function (c) {
       if (!HAN.test(c)) { html += esc(c); return; }
-      var rt = c === '儿' && /r$/.test(syl[k - 1] || '') && syl[k] !== 'er' && syl[k] !== 'r' ? '' : (syl[k++] || '');
+      var erhua = c === '儿' && /r$/.test(syl[k - 1] || '') && !/^(er|r)$/.test(toneless(syl[k] || ''));
+      var rt = erhua ? '' : (syl[k++] || '');
       html += '<ruby>' + esc(c) + '<rt>' + esc(rt) + '</rt></ruby>';
     });
     return { html: html, used: k - at };
   }
 
-  var PY_LETTERS = /[^a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüê]/g;
-  function syllables(s) { return String(s || '').split(/\s+/).map(function (x) { return x.replace(PY_LETTERS, ''); }).filter(Boolean); }
+  var PY_LETTERS = /[^a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüê]+/;
+  function syllables(s) { return String(s || '').split(PY_LETTERS).filter(Boolean); }
+  function toneless(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+
+  // Chinese with its pinyin above, one syllable per character. Uses the hand-written pinyin
+  // when it splits into exactly one syllable per character, otherwise looks the text up.
+  function rubyText(zh, py) {
+    var core = window.ChenWordlist;
+    var hand = py && core && core.splitPinyin ? core.splitPinyin(py) : null;
+    if (hand) {
+      var r = rubyRun(zh, hand, 0);
+      // every syllable used, and no character left bare (except 儿 in erhua)
+      if (r.used === hand.length && !/<ruby>[^儿]<rt><\/rt>/.test(r.html)) return r.html;
+    }
+    return rubyRun(zh, syllables(pinyin(zh)), 0).html;
+  }
 
   function askHtml(f, w, showPy) {
     if (!showPy) return fill(f.ask, w);

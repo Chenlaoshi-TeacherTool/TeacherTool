@@ -281,6 +281,41 @@
     return out.join('').replace(/\s+/g, ' ').trim();
   }
 
+  // ---------- 把写好的拼音切成音节 ----------
+  // "Nǐ jiào shénme míngzi?" → ["Nǐ","jiào","shén","me","míng","zi"]，用来把老师手写的拼音逐字标在汉字上方。
+  // 按拼音正字法：a/o/e 开头的音节只出现在词首或隔音符号后，所以 dàngāo 只能切成 dàn gāo。
+  // 儿化音（diǎnr、nǎr）算一个音节。切不开就返回 null。
+  var SYLLABLES = null;
+  function toneless(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  function splitPinyin(text) {
+    if (!SYLLABLES) {
+      SYLLABLES = Object.create(null);
+      Object.keys(PY_GROUPS).forEach(function (k) { SYLLABLES[toneless(k)] = true; });
+      ['ma', 'me', 'ne', 'ba', 'de', 'le', 'zi', 'men', 'shang', 'xia', 'li', 'tou', 'ge', 'guo', 'zhe', 'shei', 'yo', 'r'].forEach(function (k) { SYLLABLES[k] = true; });
+    }
+    var out = [];
+    var tokens = String(text == null ? '' : text).normalize('NFC').split(/[^A-Za-zÀ-ɏ̀-ͯ]+/).filter(Boolean);
+    for (var t = 0; t < tokens.length; t++) {
+      var token = tokens[t], base = toneless(token);
+      if (base.length !== token.length) return null;
+      var parts = (function cut(i) {
+        if (i === base.length) return [];
+        for (var len = Math.min(6, base.length - i); len >= 1; len--) {
+          var piece = base.substr(i, len);
+          if (i > 0 && /^[aoe]/.test(piece)) continue;
+          var ok = SYLLABLES[piece] || (len > 1 && piece.charAt(len - 1) === 'r' && piece !== 'er' && SYLLABLES[piece.slice(0, -1)]);
+          if (!ok) continue;
+          var rest = cut(i + len);
+          if (rest) return [token.substr(i, len)].concat(rest);
+        }
+        return null;
+      })(0);
+      if (!parts) return null;
+      out = out.concat(parts);
+    }
+    return out;
+  }
+
   // ---------- CC-CEDICT 兜底词典（可选，异步加载）----------
   // 内置 EN_DICT 只有几百条精挑的常用词；中文词一旦不在里面，toEnglish 就返回 ''，
   // 于是 emoji 匹配（走英文标注）就配不上。加载 CC-CEDICT（约 12 万条）作为兜底，
@@ -630,6 +665,7 @@
     rememberPinyin: rememberPinyin,
     recallPinyin: recallPinyin,
     toneOf: toneOf,
+    splitPinyin: splitPinyin,
     toEnglish: toEnglish,
     englishSize: englishSize,
     loadCedict: loadCedict,

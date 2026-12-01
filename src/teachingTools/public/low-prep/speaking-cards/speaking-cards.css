@@ -90,8 +90,12 @@ html[lang=en] .sc-picks { grid-template-columns: 1fr; }
 .sc-ask b { font-weight: 700; color: #1f2d27; }
 .sc-ask-lbl { font-size: .9em; }
 .sc-ruby { line-height: 2.1; }
-.sc-ruby ruby { margin: 0 .06em; font-family: "KaiTi", "STKaiti", "Kaiti SC", serif; font-size: 1.15em; ruby-position: over; }
-.sc-ruby rt { padding: 0 .15em; font-family: Andika, sans-serif; font-size: .55em; font-weight: 400; color: #356e57; }
+.sc-ruby ruby { margin: 0 .06em; ruby-position: over; }
+.sc-ask.sc-ruby ruby { font-family: "KaiTi", "STKaiti", "Kaiti SC", serif; font-size: 1.15em; }
+.sc-task.sc-ruby { padding-top: 1mm; line-height: 1.95; }
+.sc-patterns li.sc-ruby { line-height: 1.8; }
+.sc-word.sc-ruby b { line-height: 1.9; }
+.sc-ruby rt, .sc-word rt { padding: 0 .15em; font-family: Andika, sans-serif; font-size: .55em; font-weight: 400; color: #356e57; }
 #scOneBox[hidden], #scManyBox[hidden] { display: none; }
 .sc-en { margin: 0; color: #7b8a83; font-size: .72em; }
 .sc-sign { display: flex; align-items: flex-end; gap: 2mm; margin: auto 0 0; color: #6b7d74; font-size: .8em; }

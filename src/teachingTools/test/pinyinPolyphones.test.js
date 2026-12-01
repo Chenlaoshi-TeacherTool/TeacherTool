@@ -76,3 +76,12 @@ test('reads 弹 as tán when playing an instrument, and keeps dàn for bullets a
   assert.equal(py(core, '化学弹药'), 'huà xué dàn yào');
   assert.equal(py(core, '两弹一星'), 'liǎng dàn yì xīng');
 });
+
+test('splits written pinyin into one syllable per character', function () {
+  var core = loadWordlistCore();
+  assert.deepEqual(Array.from(core.splitPinyin('Nǐ jiào shénme míngzi?')), ['Nǐ', 'jiào', 'shén', 'me', 'míng', 'zi']);
+  assert.deepEqual(Array.from(core.splitPinyin('dàngāo jīnnián')), ['dàn', 'gāo', 'jīn', 'nián']);
+  assert.deepEqual(Array.from(core.splitPinyin('hái yǒudiǎnr fāshāo')), ['hái', 'yǒu', 'diǎnr', 'fā', 'shāo']);
+  assert.deepEqual(Array.from(core.splitPinyin('Tā shì shéi? Wǒ yào yì wǎn ____.')), ['Tā', 'shì', 'shéi', 'Wǒ', 'yào', 'yì', 'wǎn']);
+  assert.equal(core.splitPinyin('hello world'), null);
+});
