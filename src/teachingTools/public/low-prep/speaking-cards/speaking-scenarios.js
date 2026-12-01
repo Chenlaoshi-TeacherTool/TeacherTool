@@ -90,12 +90,13 @@
   ];
 
   // "Find someone who…" sentence frames. ____ is replaced by a word.
+  // syl is the pinyin one syllable per character, for pinyin printed above the characters.
   global.SpeakingFrames = [
-    { key: 'like', ask: '你喜欢____吗？', askPy: 'Nǐ xǐhuan ____ ma?', find: '喜欢____的同学', en: 'likes ____' },
-    { key: 'have', ask: '你有____吗？', askPy: 'Nǐ yǒu ____ ma?', find: '有____的同学', en: 'has ____' },
-    { key: 'can', ask: '你会____吗？', askPy: 'Nǐ huì ____ ma?', find: '会____的同学', en: 'can ____' },
-    { key: 'been', ask: '你去过____吗？', askPy: 'Nǐ qùguo ____ ma?', find: '去过____的同学', en: 'has been to ____' },
-    { key: 'eaten', ask: '你吃过____吗？', askPy: 'Nǐ chīguo ____ ma?', find: '吃过____的同学', en: 'has eaten ____' },
-    { key: 'want', ask: '你想____吗？', askPy: 'Nǐ xiǎng ____ ma?', find: '想____的同学', en: 'wants to ____' }
+    { key: 'like', syl: 'nǐ xǐ huan ____ ma', ask: '你喜欢____吗？', askPy: 'Nǐ xǐhuan ____ ma?', find: '喜欢____的同学', en: 'likes ____' },
+    { key: 'have', syl: 'nǐ yǒu ____ ma', ask: '你有____吗？', askPy: 'Nǐ yǒu ____ ma?', find: '有____的同学', en: 'has ____' },
+    { key: 'can', syl: 'nǐ huì ____ ma', ask: '你会____吗？', askPy: 'Nǐ huì ____ ma?', find: '会____的同学', en: 'can ____' },
+    { key: 'been', syl: 'nǐ qù guo ____ ma', ask: '你去过____吗？', askPy: 'Nǐ qùguo ____ ma?', find: '去过____的同学', en: 'has been to ____' },
+    { key: 'eaten', syl: 'nǐ chī guo ____ ma', ask: '你吃过____吗？', askPy: 'Nǐ chīguo ____ ma?', find: '吃过____的同学', en: 'has eaten ____' },
+    { key: 'want', syl: 'nǐ xiǎng ____ ma', ask: '你想____吗？', askPy: 'Nǐ xiǎng ____ ma?', find: '想____的同学', en: 'wants to ____' }
   ];
 })(window);

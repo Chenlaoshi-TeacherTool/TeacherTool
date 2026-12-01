@@ -8,7 +8,7 @@
   <%- include('../partials/seo', { pageDescription: 'Printable Chinese speaking task cards: role-play cards for pairs (ordering food, shopping, asking the way, seeing a doctor and more) with roles A and B, sentence patterns with pinyin and words to use, plus a find-someone-who interview sheet from your word list. 口语任务卡：情景角色卡和“找一个……的同学”采访表。' }) %>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
   <link rel="stylesheet" href="/stylesheets/site-theme.css">
-  <link rel="stylesheet" href="/low-prep/speaking-cards/speaking-cards.css?v=2">
+  <link rel="stylesheet" href="/low-prep/speaking-cards/speaking-cards.css?v=3">
   <style id="scPageSize">@page { size: A4; margin: 0; }</style>
 </head>
 <body class="sc-page">
@@ -79,9 +79,25 @@
 
         <section class="sc-panel" data-for="interview" hidden>
           <p class="sc-kicker"><span class="sc-step">3</span><%= L('Interview sheet', '采访表') %></p>
-          <label for="scFrame"><%= L('Question', '问题') %></label>
-          <select id="scFrame"></select>
-          <input id="scOwnFrame" type="text" maxlength="30" placeholder="<%= L('Your own question with ____, e.g. 你想去____吗？', '自己的问题，用 ____ 表示词，比如：你想去____吗？') %>">
+          <label for="scQMode"><%= L('Questions', '问题') %></label>
+          <select id="scQMode">
+            <option value="one"><%= L('One pattern + the word list', '一个句型 + 上面的词') %></option>
+            <option value="many"><%= L('Several patterns, each with its own words', '多个句型，每个句型配自己的词') %></option>
+          </select>
+          <div id="scOneBox">
+            <label for="scFrame"><%= L('Pattern', '句型') %></label>
+            <select id="scFrame"></select>
+            <input id="scOwnFrame" type="text" maxlength="30" placeholder="<%= L('Your own question with ____, e.g. 你想去____吗？', '自己的问题，用 ____ 表示词，比如：你想去____吗？') %>">
+          </div>
+          <div id="scManyBox" hidden>
+            <label for="scPatterns"><%= L('One pattern per line, then its words', '每行一个句型，后面写它的词') %></label>
+            <textarea id="scPatterns" rows="6" spellcheck="false">你喜欢____吗？ 饺子 面条 米饭 熊猫
+你会____吗？ 游泳 打篮球 唱歌 跳舞
+你有____吗？ 书包 铅笔 哥哥 小狗
+你想喝____吗？ 可乐 牛奶 果汁
+你家有猫吗？</textarea>
+            <p class="sc-note"><%= L('The boxes mix all the lines in random order. A pattern with no words uses the words from step 1; a line without ____ is one whole question (你家有猫吗？).', '格子会把每行的问题打乱混在一起。句型后面没写词，就用第 1 步的词；没有 ____ 的一行就是一个完整问题（你家有猫吗？）。') %></p>
+          </div>
           <div class="sc-two">
             <div>
               <label for="scGrid"><%= L('Grid', '格子') %></label>
@@ -120,11 +136,11 @@
   <%- include('../partials/tool-guide', { toolGuide: toolGuide }) %>
 
   <script>window.SC_LANG = <%- JSON.stringify(zh ? 'zh' : 'en') %>;</script>
-  <script src="/shared/wordlist-core.js?v=zh-1"></script>
+  <script src="/shared/wordlist-core.js?v=zh-2"></script>
   <script src="/shared/wordlist-handoff.js?v=1"></script>
-  <script src="/low-prep/speaking-cards/speaking-scenarios.js?v=2"></script>
+  <script src="/low-prep/speaking-cards/speaking-scenarios.js?v=3"></script>
   <script src="/shared/print-pack.js?v=1"></script>
-  <script src="/low-prep/speaking-cards/speaking-cards.js?v=3" defer></script>
+  <script src="/low-prep/speaking-cards/speaking-cards.js?v=4" defer></script>
   <script src="/javascripts/account-coming-soon.js"></script>
   <script src="/javascripts/milk-tea-footer.js"></script>
 </body>
