@@ -194,6 +194,25 @@ test('admin can lock and unlock one attachment for members', async function () {
   assert.equal(items.get(seed.id).files[0].membersOnly, undefined);
 });
 
+test('new attachments can be members only from the first admin save', async function () {
+  var editor = await fetch(base + '/admin/materials/new?theme=weather', { headers: { 'test-user': 'admin' } });
+  assert.match(await editor.text(), /name="newAttachmentsMembersOnly"/);
+  var data = form({ id: '', revision: '0', theme: 'weather', newAttachmentsMembersOnly: 'on' });
+  data.append('attachments', new Blob(['Word']), 'workbook.docx');
+  data.append('attachments', new Blob(['PowerPoint']), 'lesson.pptx');
+  var response = await save(data, 'admin');
+  assert.equal(response.status, 200);
+  var result = await response.json();
+  for (var index of [0, 1]) {
+    var download = base + result.url + '/files/' + index;
+    assert.equal((await fetch(download, { redirect: 'manual' })).status, 302);
+    assert.equal((await fetch(download, { redirect: 'manual', headers: { 'test-user': 'teacher' } })).status, 303);
+    assert.equal((await fetch(download, { headers: { 'test-user': 'member' } })).status, 200);
+  }
+  assert.equal((await save(data, 'teacher')).status, 200);
+  assert.equal(Array.from(items.values()).find(function (item) { return item.ownerKey === 'teacher'; }).files[0].membersOnly, undefined);
+});
+
 test('admin material pages require admin access and invalid or empty themes cannot save', async function () {
   for (var url of ['/admin/materials', '/admin/materials/new', '/admin/materials/' + seed.id + '/edit']) {
     assert.equal((await fetch(base + url)).status, 403);

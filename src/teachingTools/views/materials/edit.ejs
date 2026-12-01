@@ -34,6 +34,7 @@
         <p><%= L('New files use format labels automatically. Save first to customize their buttons.', '新附件默认按格式显示按钮，保存后可修改按钮名称和用途说明。') %></p>
         <label for="attachments"><%= L('Add files (up to 6 total, 30 MB each)', '添加文件（合计最多6个，每个不超过30 MB）') %></label>
         <input type="file" id="attachments" name="attachments" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.mp3,.mp4,.zip">
+        <% if (admin) { %><label><input type="checkbox" name="newAttachmentsMembersOnly"> 🔒 <%= L('New attachments are members only', '新上传的附件仅限会员下载') %></label><% } %>
       </fieldset>
       <fieldset><legend><%= L('Preview image (optional)', '预览图（可选）') %></legend>
         <% if (value.preview) { %><img src="/materials/<%= value.id %>/preview" alt="" style="max-width:240px"><label><input type="checkbox" name="removePreview"> <%= L('Remove preview', '移除预览图') %></label><% } %>

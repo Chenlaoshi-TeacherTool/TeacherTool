@@ -183,9 +183,12 @@ function create(options) {
           if (!['.png', '.jpg', '.jpeg'].includes(info.ext)) fail('Preview must be PNG or JPEG. / 预览图请选择PNG或JPEG。');
         }
       } catch (error) { error.status = 400; throw error; }
+      var newAttachmentsMembersOnly = user.admin && body.newAttachmentsMembersOnly === 'on';
       for (var file of attachments) {
         var stored = await files.save(file); uploaded.push(stored.blobName);
-        item.files.push({ name: Buffer.from(file.originalname, 'latin1').toString('utf8').replace(/[\x00-\x1f\x7f/\\]/g, '_').slice(0, 200), blobName: stored.blobName, contentType: stored.contentType, size: stored.size });
+        var attachment = { name: Buffer.from(file.originalname, 'latin1').toString('utf8').replace(/[\x00-\x1f\x7f/\\]/g, '_').slice(0, 200), blobName: stored.blobName, contentType: stored.contentType, size: stored.size };
+        if (newAttachmentsMembersOnly) attachment.membersOnly = true;
+        item.files.push(attachment);
       }
       if (body.removePreview === 'on') item.preview = '';
       if (preview) { var image = await files.save(preview); uploaded.push(image.blobName); item.preview = image.blobName; }
