@@ -113,7 +113,7 @@
 .ct-input-wrap { position: relative; }
 .ct-input-wrap .ct-input { font-size: 1.25rem; padding: 12px 14px; border-width: 2px; border-color: #e7a7a2; background: #fdf3f2; border-radius: 12px; }
 .ct-input-wrap .ct-input:focus { border-color: var(--ct-red); outline: 3px solid rgba(179, 38, 30, .15); }
-.ct-ime { margin-top: 6px; background: #fff; border: 1px solid var(--ct-line); border-radius: 12px; padding: 8px 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, .08); }
+.ct-ime { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 5; background: #fff; border: 1px solid var(--ct-line); border-radius: 12px; padding: 8px 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, .08); }
 .ct-ime-letters { font-family: var(--ct-py-font); color: var(--ct-blue); font-size: 1rem; margin-bottom: 4px; letter-spacing: .04em; }
 .ct-ime-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .ct-ime-cand { font: inherit; font-size: 1.35rem; padding: 3px 10px; border: 1px solid transparent; border-radius: 8px; background: none; cursor: pointer; color: var(--ct-ink); }
@@ -159,6 +159,21 @@
 .ct-name-form .ct-note { flex-basis: 100%; }
 .ct-name-input { font: inherit; padding: 8px 10px; border: 1px solid #c9d3cd; border-radius: 10px; }
 .ct-who { font-weight: 700; margin: 0 0 8px; }
+.ct-bar .ct-who { margin: 0; align-self: center; padding-right: 4px; }
+
+/* Start screen */
+.ct-gate { background: #fff; border: 1px solid var(--ct-line); border-radius: 18px; padding: 34px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.ct-gate-title { margin: 0; font-size: 1.5rem; font-weight: 700; }
+.ct-gate-info { margin: 0; color: var(--ct-muted); line-height: 1.55; }
+.ct-gate-btn { font-size: 1.25rem; padding: 14px 34px; margin: 8px 0; }
+
+/* Focus layout: fills the screen; only the text box scrolls */
+html.ct-locked, html.ct-locked body { overflow: hidden; }
+.ct-player.is-focus { position: fixed; inset: 0; z-index: 1000; height: 100vh; height: 100dvh; box-sizing: border-box; margin: 0; padding: 12px max(16px, calc((100vw - 1180px) / 2)) 16px; background: #f7f5ef; gap: 10px; }
+.ct-player.is-focus .ct-text { flex: 1 1 auto; min-height: 0; max-height: none; }
+.ct-player.is-focus .ct-input-wrap, .ct-player.is-focus .ct-bar, .ct-player.is-focus .ct-note { flex: 0 0 auto; }
+.ct-player:fullscreen { background: #f7f5ef; }
+.ct-player::backdrop { background: #f7f5ef; }
 
 @media (max-width: 640px) {
   .ct-text { padding: 16px; font-size: 1.35rem; letter-spacing: .08em; }

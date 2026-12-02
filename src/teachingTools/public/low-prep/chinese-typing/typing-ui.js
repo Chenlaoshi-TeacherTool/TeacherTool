@@ -97,7 +97,14 @@
     left.appendChild(kbBtn);
     var timer = el('div', 'ct-timer', '00:00');
     timer.setAttribute('aria-label', '用时 Time');
-    bar.append(left, timer);
+    var fsBtn = el('button', 'ct-chip ct-fs-btn');
+    fsBtn.type = 'button';
+    var reFsBtn = el('button', 'ct-chip ct-fs-btn', '⛶ 全屏');
+    reFsBtn.type = 'button';
+    reFsBtn.title = 'Full screen';
+    reFsBtn.hidden = true;
+    if (options.studentName) left.insertBefore(el('span', 'ct-who', '👤 ' + options.studentName), left.firstChild);
+    bar.append(left, timer, reFsBtn, fsBtn);
     if (options.label) bar.insertBefore(el('span', 'ct-label', options.label), timer);
 
     // ----- the text -----
@@ -154,7 +161,66 @@
     var result = el('div', 'ct-result');
     result.hidden = true;
 
-    container.append(bar, card, inputWrap, note, result);
+    // ----- start screen: one click, then the focused full-screen layout -----
+    var gate = el('div', 'ct-gate');
+    var resuming = pos > 0 || elapsed > 0;
+    gate.appendChild(el('p', 'ct-gate-title', resuming ? '继续打字 · Continue' : '准备好了吗？ Ready?'));
+    gate.appendChild(el('p', 'ct-gate-info', '共 ' + seq.length + ' 个字' + (resuming ? '，已经打了 ' + pos + ' 个' : '') + '。点开始后会进入全屏，计时从打第一个字开始。'));
+    var startBtn = el('button', 'ct-btn ct-btn-primary ct-gate-btn', resuming ? '▶ 继续 · Continue' : '▶ 开始打字 · Start');
+    startBtn.type = 'button';
+    gate.appendChild(startBtn);
+    gate.appendChild(el('p', 'ct-gate-info', '点右上角「退出全屏」可以回到普通页面。 Use “Exit full screen” at the top right to leave.'));
+    var started = false;
+
+    container.append(gate, bar, card, inputWrap, note, result);
+    [bar, card, inputWrap].forEach(function (node) { node.hidden = true; });
+
+    function fullscreenEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+    var canFullscreen = Boolean(container.requestFullscreen || container.webkitRequestFullscreen);
+    function askFullscreen() {
+      var ask = container.requestFullscreen || container.webkitRequestFullscreen;
+      if (!ask || fullscreenEl()) return;
+      try { var p = ask.call(container); if (p && p.then) p.then(paintFsButtons, function () {}); } catch (error) { /* iPhone: keep the focus layout */ }
+    }
+    function paintFsButtons() {
+      var on = container.classList.contains('is-focus');
+      fsBtn.textContent = on ? '✕ 退出全屏' : '⛶ 全屏';
+      fsBtn.title = on ? 'Exit full screen' : 'Full screen';
+      // Esc ends the browser's full screen but keeps this layout; offer a way back.
+      reFsBtn.hidden = !(on && canFullscreen && !fullscreenEl());
+    }
+    function setFocusMode(on) {
+      container.classList.toggle('is-focus', on);
+      document.documentElement.classList.toggle('ct-locked', on);
+      paintFsButtons();
+      if (on) {
+        askFullscreen();
+        requestAnimationFrame(function () { keepCurrentInView(true); });
+      } else if (fullscreenEl() === container) {
+        var leave = document.exitFullscreen || document.webkitExitFullscreen;
+        if (leave) { try { var q = leave.call(document); if (q && q.catch) q.catch(function () {}); } catch (error) { /* ignore */ } }
+      }
+      if (!finished) input.focus();
+    }
+    function onFullscreenChange() {
+      paintFsButtons();
+      if (!finished && container.classList.contains('is-focus')) input.focus();
+    }
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+    fsBtn.addEventListener('click', function () { setFocusMode(!container.classList.contains('is-focus')); });
+    reFsBtn.addEventListener('click', function () { askFullscreen(); input.focus(); });
+
+    function begin() {
+      if (started) return;
+      started = true;
+      gate.hidden = true;
+      [bar, card, inputWrap].forEach(function (node) { node.hidden = false; });
+      setFocusMode(true);
+      paintChars();
+      input.focus();
+    }
+    startBtn.addEventListener('click', begin);
 
     function setNote(text, kind) {
       note.textContent = text || '';
@@ -218,12 +284,21 @@
         if (mark && !Core.same(mark, seq[index].ch)) span.setAttribute('data-typed', mark);
         else span.removeAttribute('data-typed');
       });
+      keepCurrentInView(false);
+    }
+
+    // Scroll only the text box (never the page) so the typing box stays put.
+    // The current character sits about a third of the way down.
+    function keepCurrentInView(force) {
       var current = spans[pos];
-      if (current && current.scrollIntoView) {
-        var box = card.getBoundingClientRect();
-        var rect = current.getBoundingClientRect();
-        if (rect.bottom > box.bottom || rect.top < box.top) current.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      }
+      if (!current || card.hidden) return;
+      var box = card.getBoundingClientRect();
+      var rect = current.getBoundingClientRect();
+      var offset = rect.top - box.top;
+      if (!force && offset >= 0 && rect.bottom <= box.top + box.height * 0.72) return;
+      var top = Math.max(0, card.scrollTop + offset - box.height / 3);
+      if (card.scrollTo) card.scrollTo({ top: top, behavior: force ? 'auto' : 'smooth' });
+      else card.scrollTop = top;
     }
 
     function seconds() {
@@ -304,6 +379,7 @@
       input.disabled = true;
       if (ime) ime.clear();
       paintChars();
+      setFocusMode(false);
       var answer = work();
       if (options.onFinish) {
         setNote('正在交卷…… Handing in…');
@@ -329,6 +405,8 @@
 
     function showResult(res) {
       inputWrap.hidden = true;
+      fsBtn.hidden = true;
+      reFsBtn.hidden = true;
       result.hidden = false;
       result.replaceChildren(scoreCard(res, { title: options.title, studentName: options.studentName, label: options.label, show: show, nameInput: !options.studentName }));
       if (options.again) {
@@ -342,14 +420,29 @@
 
     paintPinyin();
     paintKeyboard();
+    paintFsButtons();
     paintChars();
     tick();
     if (keyboardOn) setKeyboard(true);
-    if (pos >= seq.length && seq.length) finish();
+    if (pos >= seq.length && seq.length) {
+      started = true;
+      gate.hidden = true;
+      [bar, card].forEach(function (node) { node.hidden = false; });
+      finish();
+    }
 
     return {
-      focus: function () { input.focus(); },
-      destroy: function () { clearInterval(timerId); finished = true; document.removeEventListener('keydown', pageKey); container.replaceChildren(); }
+      focus: function () { if (started) input.focus(); else startBtn.focus(); },
+      destroy: function () {
+        clearInterval(timerId);
+        finished = true;
+        if (container.classList.contains('is-focus')) setFocusMode(false);
+        document.removeEventListener('keydown', pageKey);
+        document.removeEventListener('fullscreenchange', onFullscreenChange);
+        document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
+        container.classList.remove('is-focus');
+        container.replaceChildren();
+      }
     };
   }
 

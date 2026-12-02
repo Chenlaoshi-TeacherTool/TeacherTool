@@ -107,8 +107,6 @@
 
   function startExam(name) {
     app.replaceChildren(header());
-    var who = el('p', 'ct-who', '👤 ' + name);
-    app.appendChild(who);
     var box = el('section', 'ct-stage');
     app.appendChild(box);
     var player = UI.mount(box, {
