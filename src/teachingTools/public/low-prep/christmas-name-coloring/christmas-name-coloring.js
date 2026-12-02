@@ -1,0 +1,700 @@
+/* 圣诞节快乐 · 名字涂色页 · Christmas Name Coloring Pages
+ * The 8 templates come unchanged from templates.js (window.XN_TEMPLATES).
+ * Per page we only touch: #student-name (text, font, size, vertical centring),
+ * the sentence-pattern text inside each shape, the title/subtitle/footer wording
+ * when the teacher changes the pattern, and fills in the colour version.
+ * Shapes, ring and banner positions are never moved. */
+(function () {
+  'use strict';
+
+  var ZH = window.XN_LANG === 'zh';
+  function L(en, zh) { return ZH ? zh : en; }
+
+  var TEMPLATES = window.XN_TEMPLATES || {};
+  var IDS = Object.keys(TEMPLATES);
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var STORE_KEY = 'xn-christmas-name-v1';
+
+  // roles of the filled shapes inside one pattern group, in document order:
+  // m = main colour (cycles), g = gold, s = silver, w = white
+  var META = {
+    lights: { zh: '彩灯', en: 'Lights', roles: ['m', 's'] },
+    gift: { zh: '礼物盒', en: 'Gifts', roles: ['m', 'm', 'g', 'g', 'g', 'g'] },
+    snow: { zh: '雪花', en: 'Snowflakes', roles: ['m'], palette: ['#a8d8f5', '#c7e3fb', '#b9e6e0', '#d7cdf5'] },
+    candy: { zh: '糖果', en: 'Candy', roles: ['m', 'm', 'm'] },
+    orn: { zh: '圣诞球', en: 'Ornaments', roles: ['g', 'g', 'm'] },
+    stock: { zh: '圣诞袜', en: 'Stockings', roles: ['m', 'w'], palette: ['#f4877f', '#7fcf94'] },
+    bell: { zh: '铃铛', en: 'Bells', roles: ['g', 'm', 'g', 'g'], palette: ['#ffd75e', '#f4877f', '#7fcf94', '#ffd75e', '#86b7f2'] },
+    mitten: { zh: '手套', en: 'Mittens', roles: ['w', 'm', 'm'], fillOpen: true }
+  };
+  var PALETTE = ['#f4877f', '#7fcf94', '#ffd75e', '#86b7f2', '#f7a8c8', '#b79cf0'];
+  var ROLE_FILL = { g: '#f9c74f', s: '#cfd8de', w: '#ffffff' };
+
+  var FONT_STACK_TAIL = "'Noto Sans SC','Noto Sans CJK SC','PingFang SC','Microsoft YaHei',sans-serif";
+  var NAME_FONTS = {
+    cute: "'ZCOOL KuaiLe'," + FONT_STACK_TAIL,
+    plain: FONT_STACK_TAIL
+  };
+  var BANNER_CY = 410; // centre of the banner in every template
+
+  var DEFAULT_PATTERN = { zh: '我是…', en: 'I am…' };
+
+  var els = {
+    names: document.getElementById('xnNames'),
+    patterns: document.getElementById('xnPatterns'),
+    count: document.getElementById('xnCount'),
+    tiles: document.getElementById('xnTiles'),
+    reroll: document.getElementById('xnReroll'),
+    color: document.getElementById('xnColor'),
+    pages: document.getElementById('xnPages'),
+    empty: document.getElementById('xnEmpty'),
+    pager: document.getElementById('xnPager'),
+    prev: document.getElementById('xnPrev'),
+    next: document.getElementById('xnNext'),
+    pageInfo: document.getElementById('xnPageInfo'),
+    status: document.getElementById('xnStatus'),
+    print: document.getElementById('xnPrint')
+  };
+
+  var state = {
+    assign: 'one',
+    tpl: 'lights',
+    font: 'cute',
+    view: 'single',
+    color: false,
+    current: 0,
+    shuffle: []
+  };
+
+  /* ---------- storage (per-viewer convenience only) ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (typeof s.names === 'string') els.names.value = s.names;
+      if (typeof s.patterns === 'string') els.patterns.value = s.patterns;
+      if (['one', 'random', 'rotate'].indexOf(s.assign) >= 0) state.assign = s.assign;
+      if (IDS.indexOf(s.tpl) >= 0) state.tpl = s.tpl;
+      if (s.font === 'plain' || s.font === 'cute') state.font = s.font;
+      if (s.view === 'all' || s.view === 'single') state.view = s.view;
+      state.color = !!s.color;
+    } catch (e) { /* ignore */ }
+  }
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        names: els.names.value, patterns: els.patterns.value, assign: state.assign,
+        tpl: state.tpl, font: state.font, view: state.view, color: state.color
+      }));
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- input parsing ---------- */
+  function readNames() {
+    return els.names.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+  function withEllipsis(s) {
+    s = s.trim();
+    if (!s) return s;
+    if (/(…|\.\.\.|_+|＿+|。|！|？|!|\?|：|:)$/.test(s)) return s.replace(/\.\.\.$/, '…');
+    return s + '…';
+  }
+  function readPatterns() {
+    var lines = els.patterns.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    var out = lines.map(function (line) {
+      var parts = line.split(/[|｜]/);
+      return { zh: withEllipsis(parts[0] || ''), en: withEllipsis(parts.slice(1).join(' ').trim()) };
+    }).filter(function (p) { return p.zh || p.en; });
+    return out.length ? out : [DEFAULT_PATTERN];
+  }
+  function isDefaultPatterns(list) {
+    return list.length === 1 && list[0].zh === DEFAULT_PATTERN.zh && list[0].en === DEFAULT_PATTERN.en;
+  }
+
+  /* ---------- template parsing + measurement ---------- */
+  var parsed = {};
+  function templateRoot(id) {
+    if (!parsed[id]) {
+      var doc = new DOMParser().parseFromString(TEMPLATES[id], 'image/svg+xml');
+      parsed[id] = doc.documentElement;
+    }
+    return parsed[id];
+  }
+
+  function textParts(svg) {
+    var texts = Array.prototype.slice.call(svg.querySelectorAll('text'));
+    var out = { name: null, title: null, sub: null, footer: null, pairs: [] };
+    texts.forEach(function (t) {
+      var fs = t.getAttribute('font-size');
+      if (t.id === 'student-name') out.name = t;
+      else if (fs === '26') out.title = t;
+      else if (fs === '13') out.sub = t;
+      else if (fs === '10.5') out.footer = t;
+      else if (fs === '9.5') out.pairs.push({ zh: t, en: null });
+      else if (fs === '7' && out.pairs.length) out.pairs[out.pairs.length - 1].en = t;
+    });
+    return out;
+  }
+  function groupFor(textEl) {
+    var n = textEl.previousElementSibling;
+    while (n && n.tagName.toLowerCase() !== 'g') n = n.previousElementSibling;
+    return n;
+  }
+  function filledShapes(g) {
+    return Array.prototype.slice.call(g.children).filter(function (c) {
+      var f = c.getAttribute('fill');
+      return f && f !== 'none';
+    });
+  }
+
+  // For every shape in a template: how wide the inside is along horizontal lines
+  // around the pattern text (sampled every 1 unit from -16 to +20 of the zh baseline).
+  var geometry = {};
+  var measureHost = null, fitHost = null;
+  function makeHost() {
+    var host = document.createElement('div');
+    host.className = 'xn-measure';
+    host.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(host);
+    return host;
+  }
+  var DY_MIN = -16, DY_MAX = 20;
+  function shapeGeometry(id) {
+    if (geometry[id]) return geometry[id];
+    if (!measureHost) measureHost = makeHost();
+    var svg = document.importNode(templateRoot(id), true);
+    svg.setAttribute('width', '612');
+    svg.setAttribute('height', '792');
+    measureHost.innerHTML = '';
+    measureHost.appendChild(svg);
+    var parts = textParts(svg);
+    var result = parts.pairs.map(function (pair) {
+      var g = groupFor(pair.zh);
+      var shapes = g ? filledShapes(g) : [];
+      var x = parseFloat(pair.zh.getAttribute('x'));
+      var y = parseFloat(pair.zh.getAttribute('y'));
+      var textM = pair.zh.getCTM();
+      var inv = shapes.map(function (s) { return s.getCTM().inverse().multiply(textM); });
+      function inside(px, py) {
+        for (var i = 0; i < shapes.length; i++) {
+          var p = new DOMPoint(px, py).matrixTransform(inv[i]);
+          try { if (shapes[i].isPointInFill(p)) return true; } catch (e) { /* old browsers */ return true; }
+        }
+        return false;
+      }
+      function halfWidth(py, dir) {
+        var d = 0, step = 2;
+        while (d < 140 && inside(x + dir * (d + step), py)) d += step;
+        // refine in half-unit steps (at most step / 0.5 tries)
+        for (var k = 0; k < step / 0.5 && inside(x + dir * (d + 0.5), py); k++) d += 0.5;
+        return d;
+      }
+      var widths = {};
+      for (var dy = DY_MIN; dy <= DY_MAX; dy++) {
+        var py = y + dy;
+        if (!inside(x, py)) { widths[dy] = 0; continue; }
+        // text is centred, so the usable width is twice the shorter side
+        widths[dy] = 2 * Math.min(halfWidth(py, -1), halfWidth(py, 1));
+      }
+      return { x: x, y: y, widths: widths };
+    });
+    measureHost.innerHTML = '';
+    geometry[id] = result;
+    return result;
+  }
+  function usableWidth(geo, top, bottom) {
+    var a = Math.max(DY_MIN, Math.floor(top - geo.y)), b = Math.min(DY_MAX, Math.ceil(bottom - geo.y));
+    if (top - geo.y < DY_MIN || bottom - geo.y > DY_MAX) return 0;
+    var w = Infinity;
+    for (var d = a; d <= b; d++) w = Math.min(w, geo.widths[d]);
+    return w === Infinity ? 0 : w - 7; // 2.6 stroke each side + breathing room
+  }
+
+  /* ---------- text measuring (canvas, same fonts as the SVG) ---------- */
+  var ctx = document.createElement('canvas').getContext('2d');
+  function textWidth(str, weight, size, family) {
+    ctx.font = weight + ' ' + size + 'px ' + family;
+    return ctx.measureText(str).width;
+  }
+
+  /* ---------- pattern layout inside one shape ---------- */
+  function splitTwo(str) {
+    var chars = Array.from(str);
+    if (/\s/.test(str)) {
+      var mid = str.length / 2, best = -1;
+      str.replace(/\s/g, function (m, i) { if (best < 0 || Math.abs(i - mid) < Math.abs(best - mid)) best = i; return m; });
+      if (best > 0) return [str.slice(0, best).trim(), str.slice(best).trim()];
+    }
+    var cut = Math.ceil(chars.length / 2);
+    return [chars.slice(0, cut).join(''), chars.slice(cut).join('')];
+  }
+  function layoutPattern(geo, zh, en) {
+    var c = geo.y + 1.5; // vertical centre of the original 我是… / I am… block
+    var zhW = function (s, size) { return textWidth(s, 700, size, FONT_STACK_TAIL); };
+    var enW = function (s, size) { return textWidth(s, 400, size, FONT_STACK_TAIL); };
+    function attempt(size, lines) {
+      var zhLines = !zh ? [] : (lines === 2 ? splitTwo(zh) : [zh]);
+      var lh = size * 1.12;
+      var enSize = en ? Math.max(5, Math.round(size * 0.74 * 4) / 4) : 0;
+      var total = zhLines.length * lh + (en ? enSize * 1.25 : 0);
+      var top = c - total / 2;
+      var baselines = [];
+      for (var i = 0; i < zhLines.length; i++) {
+        var b = top + lh * i + size * 0.92;
+        if (zhW(zhLines[i], size) > usableWidth(geo, b - size * 0.88, b + size * 0.12)) return null;
+        baselines.push(b);
+      }
+      var enLayout = null;
+      if (en) {
+        var eb = top + zhLines.length * lh + enSize * 1.05;
+        var room = usableWidth(geo, eb - enSize * 0.75, eb + enSize * 0.22);
+        var s = enSize;
+        while (s > 4 && enW(en, s) > room) s -= 0.25;
+        if (enW(en, s) > room) return null;
+        enLayout = { size: s, y: eb };
+      }
+      return { size: size, lines: zhLines, baselines: baselines, en: enLayout };
+    }
+    var s, r;
+    for (s = 9.5; s >= 8; s -= 0.25) if ((r = attempt(s, 1))) return r;
+    if (zh && Array.from(zh).length >= 4) for (s = 9.5; s >= 6.5; s -= 0.25) if ((r = attempt(s, 2))) return r;
+    for (s = 7.75; s >= 5; s -= 0.25) if ((r = attempt(s, 1))) return r;
+    return attempt(5, Array.from(zh).length >= 4 ? 2 : 1) || { size: 5, lines: [zh], baselines: [c + 2], en: en ? { size: 4, y: c + 8 } : null };
+  }
+
+  function setLines(textEl, x, lines, baselines) {
+    while (textEl.firstChild) textEl.removeChild(textEl.firstChild);
+    if (lines.length === 1) {
+      textEl.textContent = lines[0];
+      textEl.setAttribute('y', baselines[0].toFixed(1));
+      return;
+    }
+    textEl.setAttribute('y', baselines[0].toFixed(1));
+    lines.forEach(function (line, i) {
+      var t = document.createElementNS(SVG_NS, 'tspan');
+      t.setAttribute('x', x.toFixed(1));
+      t.setAttribute('y', baselines[i].toFixed(1));
+      t.textContent = line;
+      textEl.appendChild(t);
+    });
+  }
+
+  function applyPatterns(svg, id, parts, patterns) {
+    if (isDefaultPatterns(patterns)) return; // leave the original text exactly as designed
+    var geo = shapeGeometry(id);
+    var cache = {};
+    parts.pairs.forEach(function (pair, i) {
+      var p = patterns[i % patterns.length];
+      var g = geo[i];
+      var key = i + '|' + p.zh + '|' + p.en;
+      var lay = cache[key] || (cache[key] = layoutPattern(g, p.zh, p.en));
+      pair.zh.setAttribute('font-size', String(lay.size));
+      setLines(pair.zh, g.x, lay.lines.length ? lay.lines : [''], lay.baselines.length ? lay.baselines : [g.y]);
+      if (pair.en) {
+        if (lay.en) {
+          pair.en.textContent = p.en;
+          pair.en.setAttribute('font-size', String(lay.en.size));
+          pair.en.setAttribute('y', lay.en.y.toFixed(1));
+        } else {
+          pair.en.textContent = '';
+        }
+      }
+    });
+
+    var themeZh = (parts.title.textContent.split(' · ')[0] || '').trim();
+    var themeEn = (parts.sub.textContent.split(' · ')[0] || '').trim();
+    if (patterns.length === 1) {
+      var p0 = patterns[0];
+      parts.title.textContent = p0.zh ? themeZh + ' · ' + p0.zh.replace(/…$/, '……') : themeZh;
+      parts.sub.textContent = p0.en ? themeEn + ' · ' + p0.en : themeEn;
+    } else {
+      parts.title.textContent = themeZh;
+      parts.sub.textContent = themeEn;
+    }
+    parts.footer.textContent = '中间写上你的名字，在每个图案里把句子写完整，涂上颜色，剪下来贴在窗户上！';
+  }
+
+  /* ---------- name fitting ---------- */
+  function fitName(nameEl, name, fontKey) {
+    var family = NAME_FONTS[fontKey];
+    var maxW = parseFloat(nameEl.getAttribute('data-max-width'));
+    var maxSize = parseFloat(nameEl.getAttribute('data-max-size'));
+    var spacing = parseFloat(nameEl.getAttribute('letter-spacing')) || 0;
+    var stroke = parseFloat(nameEl.getAttribute('stroke-width')) || 0;
+    var n = Array.from(name).length;
+    function width(size) { return textWidth(name, 900, size, family) + spacing * n + stroke; }
+    var size = maxSize;
+    var w = width(size);
+    if (w > maxW) {
+      // width grows linearly with size apart from the fixed letter-spacing + stroke
+      var fixed = spacing * n + stroke;
+      size = maxSize * (maxW - fixed) / (w - fixed);
+      while (size > 4 && width(size) > maxW) size -= 0.5;
+      size = Math.floor(size * 2) / 2;
+    }
+    nameEl.textContent = name;
+    nameEl.setAttribute('font-family', family);
+    nameEl.setAttribute('font-size', String(size));
+    // no font hinting: the name keeps the same width in the small preview, in print and in the PNG
+    nameEl.setAttribute('text-rendering', 'geometricPrecision');
+    // canvas and SVG (and screen vs print scale) can differ by a unit or two: check the real width, with 3 units of slack
+    try {
+      var guard = 0;
+      while (size > 4 && nameEl.getBBox().width > maxW - 3 && guard++ < 40) {
+        size -= 0.5;
+        nameEl.setAttribute('font-size', String(size));
+      }
+    } catch (e) { /* not rendered: keep the canvas estimate */ }
+    // keep a smaller name vertically centred on the banner (at full size this is the template's own y=446)
+    nameEl.setAttribute('y', (BANNER_CY + size * 0.36).toFixed(1));
+    return size;
+  }
+
+  /* ---------- colour version ---------- */
+  function applyColor(svg, id) {
+    var meta = META[id];
+    var palette = meta.palette || PALETTE;
+    var groups = Array.prototype.slice.call(svg.children).filter(function (c) { return c.tagName.toLowerCase() === 'g'; });
+    groups.forEach(function (g, gi) {
+      var main = palette[gi % palette.length];
+      filledShapes(g).forEach(function (s, si) {
+        var d = s.getAttribute('d');
+        if (!meta.fillOpen && s.tagName.toLowerCase() === 'path' && d && !/z\s*$/i.test(d.trim())) { s.setAttribute('fill', 'none'); return; }
+        var role = meta.roles[si] || 'm';
+        s.setAttribute('fill', role === 'm' ? main : ROLE_FILL[role]);
+      });
+    });
+    Array.prototype.slice.call(svg.children).forEach(function (c) {
+      var tag = c.tagName.toLowerCase();
+      if (tag === 'polygon' && c.getAttribute('fill') === '#fff') c.setAttribute('fill', '#ffd34d');
+      if (tag === 'path' && c.getAttribute('fill') === '#fff') c.setAttribute('fill', '#fff6dc'); // banner
+    });
+    var name = svg.querySelector('#student-name');
+    name.setAttribute('fill', '#e53935');
+    name.setAttribute('paint-order', 'stroke'); // outline under the fill so the red stays visible
+  }
+
+  /* ---------- building pages ---------- */
+  function shuffledFor(count) {
+    while (state.shuffle.length < count) {
+      var prev = state.shuffle[state.shuffle.length - 1];
+      var pick;
+      do { pick = IDS[Math.floor(Math.random() * IDS.length)]; } while (pick === prev && IDS.length > 1);
+      state.shuffle.push(pick);
+    }
+    return state.shuffle;
+  }
+  function templateFor(i) {
+    if (state.assign === 'rotate') return IDS[i % IDS.length];
+    if (state.assign === 'random') return shuffledFor(i + 1)[i];
+    return state.tpl;
+  }
+
+  function buildSvg(id, name, patterns) {
+    var svg = document.importNode(templateRoot(id), true);
+    var parts = textParts(svg);
+    if (!fitHost) fitHost = makeHost();
+    fitHost.appendChild(svg); // rendered (but invisible) so the name width can be checked
+    fitName(parts.name, name, state.font);
+    applyPatterns(svg, id, parts, patterns);
+    if (state.color) applyColor(svg, id);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', name);
+    return svg;
+  }
+
+  function safeFile(s) { return s.replace(/[\\/:*?"<>|\s]+/g, '_'); }
+
+  var pagesData = [];
+  function render() {
+    var names = readNames();
+    var patterns = readPatterns();
+    els.count.textContent = names.length
+      ? L(names.length + (names.length === 1 ? ' student · 1 page' : ' students · ' + names.length + ' pages'), names.length + ' 个学生 · ' + names.length + ' 页')
+      : '';
+    els.print.disabled = !names.length;
+    els.empty.hidden = !!names.length;
+    els.pages.hidden = !names.length;
+    els.pager.hidden = state.view !== 'single' || names.length < 2;
+    els.pages.classList.toggle('is-single', state.view === 'single');
+
+    var frag = document.createDocumentFragment();
+    pagesData = names.map(function (name, i) {
+      var id = templateFor(i);
+      var card = document.createElement('figure');
+      card.className = 'xn-card';
+      card.dataset.index = String(i);
+      var bar = document.createElement('figcaption');
+      bar.className = 'xn-card-bar';
+      var label = document.createElement('span');
+      label.className = 'xn-card-name';
+      label.textContent = (i + 1) + '. ' + name + ' ';
+      var small = document.createElement('small');
+      small.textContent = L(META[id].en, META[id].zh);
+      label.appendChild(small);
+      var actions = document.createElement('span');
+      actions.className = 'xn-card-actions';
+      actions.innerHTML = '<button type="button" class="xn-dl" data-dl="png">⬇ PNG</button><button type="button" class="xn-dl" data-dl="svg">⬇ SVG</button>';
+      bar.appendChild(label);
+      bar.appendChild(actions);
+      var sheet = document.createElement('div');
+      sheet.className = 'xn-sheet';
+      sheet.appendChild(buildSvg(id, name, patterns));
+      card.appendChild(bar);
+      card.appendChild(sheet);
+      frag.appendChild(card);
+      return { name: name, id: id, card: card };
+    });
+    els.pages.innerHTML = '';
+    els.pages.appendChild(frag);
+    if (state.current >= pagesData.length) state.current = Math.max(0, pagesData.length - 1);
+    showCurrent();
+  }
+
+  function showCurrent() {
+    pagesData.forEach(function (p, i) { p.card.classList.toggle('is-current', i === state.current); });
+    els.pageInfo.textContent = pagesData.length ? (state.current + 1) + ' / ' + pagesData.length : '0 / 0';
+    els.prev.disabled = state.current <= 0;
+    els.next.disabled = state.current >= pagesData.length - 1;
+  }
+  function go(delta) {
+    var n = Math.min(Math.max(0, state.current + delta), pagesData.length - 1);
+    if (n !== state.current) { state.current = n; showCurrent(); }
+  }
+
+  /* ---------- fonts ---------- */
+  function fontsFor(names, patterns) {
+    var nameText = names.join('') || '名字';
+    var patText = patterns.map(function (p) { return p.zh + p.en; }).join('') + '圣诞彩灯礼物盒雪花糖果球袜铃铛手套我是中间写上你的名字在每个图案里把句子完整涂颜色剪下来贴窗户';
+    var family = state.font === 'cute' ? "'ZCOOL KuaiLe'" : "'Noto Sans SC'";
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    return Promise.all([
+      document.fonts.load('900 100px ' + family, nameText),
+      document.fonts.load('700 10px \'Noto Sans SC\'', patText),
+      document.fonts.load('400 10px \'Noto Sans SC\'', patText),
+      document.fonts.load('900 26px \'Noto Sans SC\'', patText)
+    ]).catch(function () {});
+  }
+
+  var renderTimer = null, renderSeq = 0;
+  function scheduleRender(delay) {
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(function () {
+      var seq = ++renderSeq;
+      var names = readNames(), patterns = readPatterns();
+      fontsFor(names, patterns).then(function () {
+        if (seq !== renderSeq) return;
+        render();
+      });
+    }, delay == null ? 250 : delay);
+    save();
+  }
+
+  /* ---------- downloads ---------- */
+  var fontCssCache = {};
+  function blobToDataUrl(blob) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(r.result); };
+      r.onerror = reject;
+      r.readAsDataURL(blob);
+    });
+  }
+  // Fetch a tiny font subset with only the characters on this page and inline it,
+  // so the SVG/PNG looks the same in Canva, PowerPoint or another computer.
+  function embeddedFontCss(svg) {
+    var chars = {};
+    Array.prototype.forEach.call(svg.querySelectorAll('text'), function (t) {
+      Array.from(t.textContent).forEach(function (ch) { if (ch.trim()) chars[ch] = 1; });
+    });
+    var text = Object.keys(chars).sort().join('');
+    var url = 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900' +
+      (state.font === 'cute' ? '&family=ZCOOL+KuaiLe' : '') + '&text=' + encodeURIComponent(text);
+    if (fontCssCache[url]) return fontCssCache[url];
+    fontCssCache[url] = fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('font css');
+      return r.text();
+    }).then(function (css) {
+      var urls = [];
+      css.replace(/url\((https:[^)]+)\)/g, function (m, u) { urls.push(u); return m; });
+      return Promise.all(urls.map(function (u) {
+        return fetch(u).then(function (r) { return r.blob(); }).then(blobToDataUrl).then(function (data) { css = css.split(u).join(data); });
+      })).then(function () { return css; });
+    }).catch(function () { delete fontCssCache[url]; return ''; });
+    return fontCssCache[url];
+  }
+  function exportSvgString(page) {
+    var src = page.card.querySelector('.xn-sheet > svg');
+    var svg = src.cloneNode(true);
+    svg.removeAttribute('role');
+    svg.removeAttribute('aria-label');
+    return embeddedFontCss(svg).then(function (css) {
+      if (css) {
+        var style = document.createElementNS(SVG_NS, 'style');
+        style.textContent = css;
+        svg.insertBefore(style, svg.firstChild);
+      }
+      return new XMLSerializer().serializeToString(svg);
+    });
+  }
+  function saveBlob(blob, filename) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+  function fileBase(page) {
+    return safeFile(page.name) + '_' + (ZH ? '圣诞名字涂色页' : 'christmas-name') + '_' + page.id + (state.color ? '_color' : '');
+  }
+  function downloadSvg(page) {
+    return exportSvgString(page).then(function (str) {
+      saveBlob(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + str], { type: 'image/svg+xml' }), fileBase(page) + '.svg');
+    });
+  }
+  function downloadPng(page) {
+    return exportSvgString(page).then(function (str) {
+      return new Promise(function (resolve, reject) {
+        var img = new Image();
+        img.onload = function () {
+          // 300 dpi US Letter: 2550 × 3300
+          var canvas = document.createElement('canvas');
+          canvas.width = 2550;
+          canvas.height = 3300;
+          var c = canvas.getContext('2d');
+          c.fillStyle = '#fff';
+          c.fillRect(0, 0, canvas.width, canvas.height);
+          c.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(function (blob) {
+            if (!blob) { reject(new Error('png')); return; }
+            saveBlob(blob, fileBase(page) + '.png');
+            resolve();
+          }, 'image/png');
+        };
+        img.onerror = reject;
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
+      });
+    });
+  }
+
+  /* ---------- controls ---------- */
+  function syncSeg(field, value) {
+    document.querySelectorAll('.xn-seg[data-field="' + field + '"] button').forEach(function (b) {
+      var on = b.dataset.value === value;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.setAttribute('role', 'radio');
+    });
+  }
+  function syncTiles() {
+    els.tiles.classList.toggle('is-off', state.assign !== 'one');
+    els.tiles.querySelectorAll('.xn-tile').forEach(function (b) {
+      var on = state.assign === 'one' && b.dataset.value === state.tpl;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    els.reroll.hidden = state.assign !== 'random';
+  }
+  function buildTiles() {
+    IDS.forEach(function (id) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'xn-tile';
+      b.dataset.value = id;
+      b.setAttribute('role', 'radio');
+      var img = document.createElement('img');
+      img.alt = '';
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TEMPLATES[id]);
+      b.appendChild(img);
+      b.appendChild(document.createTextNode(L(META[id].en, META[id].zh)));
+      els.tiles.appendChild(b);
+    });
+  }
+
+  document.querySelectorAll('.xn-seg[data-field]').forEach(function (seg) {
+    seg.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      var field = seg.dataset.field, v = b.dataset.value;
+      if (field === 'assign') { state.assign = v; syncTiles(); }
+      if (field === 'font') state.font = v;
+      if (field === 'view') {
+        state.view = v;
+        syncSeg('view', v);
+        els.pages.classList.toggle('is-single', v === 'single');
+        els.pager.hidden = v !== 'single' || pagesData.length < 2;
+        save();
+        return;
+      }
+      syncSeg(field, v);
+      scheduleRender(0);
+    });
+  });
+  els.tiles.addEventListener('click', function (e) {
+    var b = e.target.closest('.xn-tile');
+    if (!b) return;
+    state.tpl = b.dataset.value;
+    state.assign = 'one';
+    syncSeg('assign', 'one');
+    syncTiles();
+    scheduleRender(0);
+  });
+  els.reroll.addEventListener('click', function () { state.shuffle = []; scheduleRender(0); });
+  els.names.addEventListener('input', function () { scheduleRender(); });
+  els.patterns.addEventListener('input', function () { scheduleRender(); });
+  document.querySelectorAll('.xn-chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      els.patterns.value = chip.dataset.pattern;
+      scheduleRender(0);
+    });
+  });
+  els.color.addEventListener('change', function () { state.color = els.color.checked; scheduleRender(0); });
+  els.prev.addEventListener('click', function () { go(-1); });
+  els.next.addEventListener('click', function () { go(1); });
+  document.addEventListener('keydown', function (e) {
+    if (state.view !== 'single') return;
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'textarea' || tag === 'input') return;
+    if (e.key === 'ArrowLeft') go(-1);
+    if (e.key === 'ArrowRight') go(1);
+  });
+  els.pages.addEventListener('click', function (e) {
+    var b = e.target.closest('.xn-dl');
+    if (!b) return;
+    var card = b.closest('.xn-card');
+    var page = pagesData[Number(card.dataset.index)];
+    if (!page) return;
+    var old = b.textContent;
+    b.disabled = true;
+    b.textContent = '…';
+    els.status.textContent = '';
+    (b.dataset.dl === 'png' ? downloadPng(page) : downloadSvg(page)).catch(function () {
+      els.status.textContent = L('Download did not work — please try again.', '下载没有成功，请再试一次。');
+    }).then(function () { b.disabled = false; b.textContent = old; });
+  });
+  els.print.addEventListener('click', function () {
+    if (!pagesData.length) return;
+    // make sure the fonts used on the pages are ready before the print snapshot
+    fontsFor(readNames(), readPatterns()).then(function () { window.print(); });
+  });
+
+  /* ---------- start ---------- */
+  load();
+  if (!els.patterns.value.trim()) els.patterns.value = DEFAULT_PATTERN.zh + ' | ' + DEFAULT_PATTERN.en;
+  els.color.checked = state.color;
+  buildTiles();
+  syncSeg('assign', state.assign);
+  syncSeg('font', state.font);
+  syncSeg('view', state.view);
+  syncTiles();
+  scheduleRender(0);
+
+  // test hook: lets an automated check read the fitted name sizes
+  window.XN_DEBUG = {
+    pages: function () { return pagesData; },
+    render: function () { return fontsFor(readNames(), readPatterns()).then(render); },
+    svgString: function (i) { return exportSvgString(pagesData[i]); }
+  };
+})();

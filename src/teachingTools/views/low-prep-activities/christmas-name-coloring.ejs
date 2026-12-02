@@ -1,0 +1,97 @@
+<% var zh = lang === 'zh'; function L(en, cn) { return zh ? cn : en; } %><!DOCTYPE html>
+<html lang="<%= lang %>">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#356e57">
+  <title>圣诞节快乐 · 名字涂色页 · Christmas Name Coloring Pages - Chen Laoshi's Teaching Toolkit</title>
+  <%- include('../partials/seo', { pageDescription: 'Make a Christmas name coloring page for every student: paste your class list, pick lights, gifts, snowflakes, candy, ornaments, stockings, bells or mittens, and print one US Letter page per student or download PNG/SVG. 圣诞节快乐名字涂色页：贴上全班名单，每个学生一页，名字自动缩放放进横幅，打印或下载 PNG / SVG。' }) %>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&family=ZCOOL+KuaiLe&display=swap">
+  <link rel="stylesheet" href="/stylesheets/site-theme.css">
+  <link rel="stylesheet" href="/low-prep/christmas-name-coloring/christmas-name-coloring.css?v=2">
+  <style>@page { size: letter portrait; margin: 0; }</style>
+</head>
+<body class="xn-page">
+  <main class="xn-wrap">
+    <header class="xn-header">
+      <div>
+        <a href="/teaching-tools#low-prep-activities" class="back-btn back-btn--light"><%= L('← Back to Teaching Tools', '← 返回教学工具') %></a>
+        <h1>🎄 <%= L('Merry Christmas Name Coloring Pages', '圣诞节快乐 · 名字涂色页') %></h1>
+        <p><%= L('One page per student: their name sits on the banner in the middle of a ring of Christmas shapes. Students finish the sentence in every shape, color it, cut it out and hang it on the window.', '每个学生一页：名字在中间的横幅上，周围一圈圣诞图案。学生在每个图案里写完句子，涂上颜色，剪下来贴在窗户上。') %></p>
+      </div>
+      <div class="xn-top-actions">
+        <button id="xnPrint" type="button" class="xn-btn">🖨️ <%= L('Print all / Save PDF', '打印全部 / 存为 PDF') %></button>
+      </div>
+    </header>
+
+    <div class="xn-layout">
+      <section class="xn-panel" aria-label="<%= L('Settings', '设置') %>">
+        <h2><label for="xnNames"><%= L('Student names', '学生名字') %></label></h2>
+        <p class="xn-note"><%= L('One name per line, Chinese or English. Empty lines and extra spaces are removed.', '每行一个名字，中文或英文都可以。空行和前后空格会自动去掉。') %></p>
+        <textarea id="xnNames" class="xn-textarea xn-names" rows="9" spellcheck="false" placeholder="王小明&#10;李乐&#10;欧阳娜娜&#10;Noah"></textarea>
+        <p class="xn-note xn-count" id="xnCount" role="status"></p>
+
+        <h2 class="xn-h2-gap"><label for="xnPatterns"><%= L('Sentence pattern', '句型') %></label></h2>
+        <p class="xn-note"><%= L('This goes in every shape. One per line; write the English after a | (optional). Several lines take turns around the ring. Short patterns leave the most room to write.', '写在每个图案里。每行一个句型，英文写在 | 后面（可以不写）。写几行就在圆环上轮流出现。句型越短，学生写字的地方越大。') %></p>
+        <textarea id="xnPatterns" class="xn-textarea" rows="4" spellcheck="false" placeholder="我是… | I am…"></textarea>
+        <div class="xn-chips" aria-label="<%= L('Examples', '例子') %>">
+          <button type="button" class="xn-chip" data-pattern="我是… | I am…"><%= L('I am…', '我是…') %></button>
+          <button type="button" class="xn-chip" data-pattern="我会… | I can…"><%= L('I can…', '我会…') %></button>
+          <button type="button" class="xn-chip" data-pattern="我喜欢… | I like…"><%= L('I like…', '我喜欢…') %></button>
+          <button type="button" class="xn-chip" data-pattern="我希望… | I wish…"><%= L('I wish…', '我希望…') %></button>
+          <button type="button" class="xn-chip" data-pattern="我感谢… | Thank you…"><%= L('Thank you…', '我感谢…') %></button>
+        </div>
+
+        <h2 class="xn-h2-gap" id="xnStyleLabel"><%= L('Design', '款式') %></h2>
+        <div class="xn-seg" role="radiogroup" aria-labelledby="xnStyleLabel" data-field="assign">
+          <button type="button" data-value="one"><%= L('Same for everyone', '全班同一款') %></button>
+          <button type="button" data-value="random"><%= L('Random', '每人随机') %></button>
+          <button type="button" data-value="rotate"><%= L('Take turns', '按顺序轮流') %></button>
+        </div>
+        <div class="xn-tiles" id="xnTiles" role="radiogroup" aria-label="<%= L('Design', '款式') %>"></div>
+        <button type="button" id="xnReroll" class="xn-btn xn-btn-soft" hidden>🎲 <%= L('Shuffle again', '重新随机') %></button>
+
+        <h2 class="xn-h2-gap" id="xnFontLabel"><%= L('Name font', '名字字体') %></h2>
+        <div class="xn-seg" role="radiogroup" aria-labelledby="xnFontLabel" data-field="font">
+          <button type="button" data-value="cute"><span class="xn-font-cute"><%= L('Cute', '可爱款') %></span></button>
+          <button type="button" data-value="plain"><span class="xn-font-plain"><%= L('Plain bold', '普通黑体') %></span></button>
+        </div>
+
+        <h2 class="xn-h2-gap"><%= L('Colors', '颜色') %></h2>
+        <label class="xn-check"><input type="checkbox" id="xnColor"> <%= L('Color version (for a color printer or a sample to show)', '彩色版（彩色打印，或做一张示范）') %></label>
+        <p class="xn-note"><%= L('Off = black-and-white lines for students to color.', '不勾 = 黑白线稿，让学生自己涂色。') %></p>
+
+        <p class="xn-hint">ⓘ <%= L('Print: US Letter, portrait, one student per page. In the print dialog choose “Save as PDF” to keep a file, and set margins to “None” if your browser asks.', '打印：美式信纸（Letter）竖版，每个学生一页。打印窗口里选“另存为 PDF”就能存成文件；如果浏览器有“边距”选项，选“无”。') %></p>
+      </section>
+
+      <section class="xn-preview" aria-label="<%= L('Preview', '预览') %>">
+        <div class="xn-preview-bar">
+          <span class="xn-live"><%= L('Live preview', '实时预览') %></span>
+          <div class="xn-seg xn-seg-small" role="radiogroup" aria-label="<%= L('View', '查看方式') %>" data-field="view">
+            <button type="button" data-value="single"><%= L('Page by page', '一页一页') %></button>
+            <button type="button" data-value="all"><%= L('All pages', '全部页面') %></button>
+          </div>
+          <div class="xn-pager" id="xnPager">
+            <button type="button" id="xnPrev" aria-label="<%= L('Previous page', '上一页') %>">‹</button>
+            <span id="xnPageInfo">1 / 1</span>
+            <button type="button" id="xnNext" aria-label="<%= L('Next page', '下一页') %>">›</button>
+          </div>
+        </div>
+        <p class="xn-status" id="xnStatus" role="status"></p>
+        <div class="xn-pages is-single" id="xnPages"></div>
+        <div class="xn-empty" id="xnEmpty" hidden><%= L('Type some student names on the left and the pages appear here.', '在左边输入学生名字，这里就会出现涂色页。') %></div>
+      </section>
+    </div>
+  </main>
+
+  <%- include('../partials/tool-guide', { toolGuide: toolGuide }) %>
+
+  <script>window.XN_LANG = <%- JSON.stringify(zh ? 'zh' : 'en') %>;</script>
+  <script src="/low-prep/christmas-name-coloring/templates.js?v=1"></script>
+  <script src="/low-prep/christmas-name-coloring/christmas-name-coloring.js?v=2" defer></script>
+  <script src="/javascripts/account-coming-soon.js"></script>
+  <script src="/javascripts/milk-tea-footer.js"></script>
+</body>
+</html>
