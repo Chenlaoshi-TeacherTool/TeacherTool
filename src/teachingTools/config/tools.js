@@ -96,6 +96,7 @@ var TOOLS = [
   { href: '/teaching-tools/social-media-classroom-tools/', added: '2026-09-27', icon: '🗨️', titleKey: 'teachingToolsIndex.socialMediaHubTitle', scopeKey: 'teachingToolsIndex.socialMediaHubScope', descKey: 'teachingToolsIndex.socialMediaHubDesc', actionKey: 'teachingToolsIndex.openActivity', section: 'reading', uses: ['print', 'independent'] },
   { href: '/teaching-tools/would-you-rather', added: '2026-08-12', icon: '🤔', keywords: ['二选一', 'this or that'], titleKey: 'teachingToolsIndex.wouldYouRatherTitle', scopeKey: 'teachingToolsIndex.wouldYouRatherScope', descKey: 'teachingToolsIndex.wouldYouRatherDesc', actionKey: 'teachingToolsIndex.openGenerator', section: 'reading', uses: ['project'] },
   { href: '/teaching-tools/vocab-glossary', added: '2026-09-02', icon: '📖', titleKey: 'teachingToolsIndex.glossaryTitle', scopeKey: 'teachingToolsIndex.glossaryScope', descKey: 'teachingToolsIndex.glossaryDesc', actionKey: 'teachingToolsIndex.openGenerator', section: 'reading', uses: ['print'], subject: 'chinese' },
+  { href: '/teaching-tools/vocab-ppt', added: '2026-12-01', icon: '📽️', keywords: ['PPT', 'PowerPoint', '课件', 'slides', 'Do Now', '生词', '笔顺'], titleKey: 'teachingToolsIndex.vocabPptTitle', scopeKey: 'teachingToolsIndex.vocabPptScope', descKey: 'teachingToolsIndex.vocabPptDesc', actionKey: 'teachingToolsIndex.openGenerator', section: 'prep', uses: ['project'], subject: 'chinese' },
   { href: '/teaching-tools/word-list-library/word-list-library.html', added: '2026-08-12', icon: '🗂️', titleKey: 'teachingToolsIndex.libraryTitle', scopeKey: 'teachingToolsIndex.libraryScope', descKey: 'teachingToolsIndex.libraryDesc', actionKey: 'teachingToolsIndex.openTool', section: 'prep', uses: [] },
   { href: '/teaching-tools/question-bank-library/question-bank-library.html', added: '2026-08-13', icon: '🧠', titleKey: 'teachingToolsIndex.questionBankTitle', scopeKey: 'teachingToolsIndex.questionBankScope', descKey: 'teachingToolsIndex.questionBankDesc', actionKey: 'teachingToolsIndex.openTool', section: 'prep', uses: [] },
   { href: '/teaching-tools/emoji-search', added: '2026-08-26', icon: '🔎', keywords: ['表情', '图标', 'emoji'], titleKey: 'teachingToolsIndex.emojiSearchTitle', scopeKey: 'teachingToolsIndex.emojiSearchScope', descKey: 'teachingToolsIndex.emojiSearchDesc', actionKey: 'teachingToolsIndex.openTool', section: 'prep', uses: [] },
@@ -141,9 +142,9 @@ var DIRECTORY = {
   printables: {
     'classroom-supplies': 'nameTentTitle qrTitle',
     'printable-games': 'boardGamesTitle sudokuTitle wordCloudTitle bingoTitle mazeTitle tarsiaTitle secretMessageTitle spinWheelTitle diceStoryTitle blankComicTitle christmasNameTitle vocabPuzzleTitle pixelArtTitle',
-    'chinese-materials': 'exitTicketTitle speakingPromptsTitle decodeTitle worksheetTitle sentenceLadderTitle flashCardTitle vocabBookletTitle strokeOrderTitle hanziBatchTitle missingPartsTitle componentCardsTitle charUnscramblerTitle hanziWheelTitle independentReadingTitle glossaryTitle'
+    'chinese-materials': 'vocabPptTitle exitTicketTitle speakingPromptsTitle decodeTitle worksheetTitle sentenceLadderTitle flashCardTitle vocabBookletTitle strokeOrderTitle hanziBatchTitle missingPartsTitle componentCardsTitle charUnscramblerTitle hanziWheelTitle independentReadingTitle glossaryTitle'
   },
-  prep: { main: 'libraryTitle questionBankTitle emojiSearchTitle glossaryTitle fontTitle' }
+  prep: { main: 'vocabPptTitle libraryTitle questionBankTitle emojiSearchTitle glossaryTitle fontTitle' }
 };
 
 var byTitle = new Map(TOOLS.map(function(tool) { return [tool.titleKey, tool]; }));

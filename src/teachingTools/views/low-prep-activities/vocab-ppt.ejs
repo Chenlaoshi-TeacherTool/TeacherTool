@@ -1,0 +1,126 @@
+<% var zh = lang === 'zh'; function L(en, cn) { return zh ? cn : en; } %><!DOCTYPE html>
+<html lang="<%= lang %>">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#356e57">
+  <title>中文词汇课 PPT 生成器 · Mandarin Vocabulary PPT Generator - Chen Laoshi's Teaching Toolkit</title>
+  <%- include('../partials/seo', { pageDescription: 'Type one lesson’s Chinese words, characters, questions and sentence patterns, pick Do Now activities, new-word slides, a one-slide review, vocabulary games and stroke-order pages, and download an editable 16:9 PowerPoint where every step appears on click. 输入一课的生词、练写字、问题和句型，选好热身、教新词、复习、游戏和笔顺页，下载可编辑、逐次点击的 PPT。' }) %>
+  <link rel="stylesheet" href="/stylesheets/site-theme.css">
+  <link rel="stylesheet" href="/low-prep/vocab-ppt/vocab-ppt.css?v=2">
+</head>
+<body class="vp-page">
+  <main class="vp-wrap">
+    <header class="vp-header">
+      <a href="/teaching-tools#low-prep-activities" class="back-btn"><%= L('← Back to Teaching Tools', '← 返回教学工具') %></a>
+      <p class="vp-eyebrow"><%= L('Lesson slides · PowerPoint', '课件 · PowerPoint') %></p>
+      <h1>📽️ <%= L('Mandarin Vocabulary PPT Generator', '中文词汇课 PPT 生成器') %></h1>
+      <p><%= L('Type one lesson’s words, characters, questions and sentence patterns. Pick the activities, check the preview, and download an editable 16:9 .pptx: in PowerPoint each click shows the next step.', '输入一课的生词、练写字、问题和句型，勾选课堂活动，预览后下载可编辑的 16:9 PPT。在 PowerPoint 里放映，点一下才出现下一步。') %></p>
+      <div class="vp-header-actions">
+        <button type="button" class="vp-btn vp-btn-ghost" id="vpExample">👪 <%= L('Load the “Family” example', '载入「家庭」示例') %></button>
+        <button type="button" class="vp-btn vp-btn-ghost" id="vpClear">🧹 <%= L('Start over', '全部清空') %></button>
+      </div>
+    </header>
+
+    <div class="vp-layout">
+      <section class="vp-builder" aria-label="<%= L('Lesson content', '课程内容') %>">
+        <section class="vp-panel">
+          <p class="vp-kicker"><span class="vp-step">1</span><%= L('Lesson', '课') %></p>
+          <label for="vpTitle"><%= L('Lesson title (cover slide and footer)', '课题（封面和页脚）') %></label>
+          <input id="vpTitle" type="text" maxlength="60" placeholder="<%= L('e.g. Lesson 3 · My Family', '比如：第三课 我的家') %>">
+        </section>
+
+        <section class="vp-panel">
+          <p class="vp-kicker"><span class="vp-step">2</span><%= L('Words', '生词') %> <span class="vp-count" id="vpWordCount"></span></p>
+          <label for="vpPaste"><%= L('Paste a word list, one word per line', '粘贴词表，每行一个词') %> <small><%= L('(characters only, or three columns from a table: characters, pinyin, English)', '（可以只有汉字，也可以从表格复制「汉字、拼音、英文」三列）') %></small></label>
+          <textarea id="vpPaste" rows="4" spellcheck="false" placeholder="爸爸&#10;妈妈	māma	mom&#10;姐姐 | jiějie | older sister"></textarea>
+          <div class="vp-row-actions">
+            <button type="button" class="vp-btn vp-btn-small" id="vpImport"><%= L('Add to the list', '导入词表') %></button>
+            <button type="button" class="vp-btn vp-btn-small vp-btn-ghost" id="vpAuto" title="<%= L('Only blank boxes are filled; what you typed stays.', '只补空白格，已经填写的不改。') %>">✨ <%= L('Fill blank pinyin / English', '补全空白的拼音 / 英文') %></button>
+          </div>
+          <div class="vp-table" id="vpWords"></div>
+          <button type="button" class="vp-link" data-add="words">+ <%= L('Add a word', '加一个词') %></button>
+        </section>
+
+        <section class="vp-panel">
+          <p class="vp-kicker"><span class="vp-step">3</span><%= L('Characters to write', '练写字') %> <span class="vp-count" id="vpCharCount"></span></p>
+          <p class="vp-note"><%= L('Used by “Find the radical”, “Copy the characters” and the stroke-order pages.', '用于「找偏旁」「抄字练习」和笔顺页。') %></p>
+          <div class="vp-row-actions">
+            <button type="button" class="vp-btn vp-btn-small" id="vpExtract"><%= L('Take characters from the words', '从词表提取（去重）') %></button>
+          </div>
+          <div class="vp-table vp-table-chars" id="vpChars"></div>
+          <button type="button" class="vp-link" data-add="chars">+ <%= L('Add a character', '加一个字') %></button>
+        </section>
+
+        <section class="vp-panel">
+          <p class="vp-kicker"><span class="vp-step">4</span><%= L('Questions & sentence patterns', '问题和句型') %></p>
+          <p class="vp-sub"><%= L('Questions', '问题') %></p>
+          <div class="vp-table" id="vpQuestions"></div>
+          <button type="button" class="vp-link" data-add="questions">+ <%= L('Add a question', '加一个问题') %></button>
+          <p class="vp-sub"><%= L('Sentence patterns', '句型') %> <small><%= L('(use ___ for the blank)', '（空格写 ___）') %></small></p>
+          <div class="vp-table" id="vpPatterns"></div>
+          <button type="button" class="vp-link" data-add="patterns">+ <%= L('Add a sentence pattern', '加一个句型') %></button>
+        </section>
+
+        <section class="vp-panel">
+          <p class="vp-kicker"><span class="vp-step">5</span><%= L('Slides', '幻灯片') %></p>
+          <p class="vp-note"><%= L('Tick what you need. ↑ ↓ change the order in the deck.', '勾选需要的部分，↑ ↓ 调整在课件里的顺序。') %></p>
+          <ol class="vp-modules" id="vpModules"></ol>
+          <div class="vp-two">
+            <div>
+              <label for="vpFontZh"><%= L('Chinese font', '汉字字体') %></label>
+              <select id="vpFontZh">
+                <option value="KaiTi">楷体 KaiTi (Windows)</option>
+                <option value="Kaiti SC">楷体 Kaiti SC (Mac)</option>
+                <option value="Microsoft YaHei">微软雅黑 YaHei</option>
+                <option value="SimSun">宋体 SimSun</option>
+              </select>
+            </div>
+            <div>
+              <label for="vpFontPy"><%= L('Pinyin font', '拼音字体') %></label>
+              <select id="vpFontPy">
+                <option value="Andika"><%= L('Andika (single-storey ɑ, embedded in the file)', 'Andika（单层 ɑ，嵌入课件）') %></option>
+                <option value="Arial">Arial</option>
+                <option value="Segoe Print"><%= L('Segoe Print (single-storey ɑ, Windows)', 'Segoe Print（单层 ɑ，Windows）') %></option>
+              </select>
+            </div>
+          </div>
+          <p class="vp-note"><%= L('Andika travels inside the .pptx, so pinyin keeps the school-style ɑ on any computer with PowerPoint 2016+ (Windows) or 2019+ (Mac). Font: SIL Open Font License.', 'Andika 字体会嵌入 PPT，换一台没装这个字体的电脑也能显示课本式的 ɑ（Windows PowerPoint 2016 以上，Mac 2019 以上）。字体许可：SIL Open Font License。') %> <a href="/low-prep/vocab-ppt/fonts/OFL-Andika.txt"><%= L('Licence', '许可') %></a></p>
+        </section>
+      </section>
+
+      <section class="vp-preview" aria-label="<%= L('Preview', '预览') %>">
+        <div class="vp-preview-bar">
+          <div class="vp-bar-text">
+            <strong id="vpSummary"></strong>
+            <p class="vp-status" id="vpStatus" role="status"></p>
+          </div>
+          <button type="button" class="vp-btn" id="vpDownload">⬇️ <%= L('Download .pptx', '下载 PPT') %></button>
+        </div>
+        <ul class="vp-warnings" id="vpWarnings"></ul>
+        <p class="vp-note vp-preview-tip"><%= L('Click a slide to play it like PowerPoint: each click shows the next step.', '点击幻灯片可以像 PowerPoint 一样放映：每点一下出现下一步。') %></p>
+        <div class="vp-slides" id="vpSlides"></div>
+        <p class="vp-credit"><%= L('Stroke-order pictures: hanzi-writer-data / Make Me a Hanzi (Arphic Public License).', '笔顺图数据：hanzi-writer-data / Make Me a Hanzi（Arphic Public License）。') %> <a href="/low-prep/vocab-ppt/COPYING-makemeahanzi.txt"><%= L('Licence', '许可') %></a></p>
+      </section>
+    </div>
+  </main>
+
+  <div class="vp-show" id="vpShow" hidden>
+    <div class="vp-show-stage" id="vpShowStage"></div>
+    <div class="vp-show-bar">
+      <button type="button" class="vp-btn vp-btn-ghost" data-show="prev">←</button>
+      <span id="vpShowInfo"></span>
+      <button type="button" class="vp-btn vp-btn-ghost" data-show="next">→</button>
+      <button type="button" class="vp-btn vp-btn-ghost" data-show="close">✕ <%= L('Close', '关闭') %></button>
+    </div>
+  </div>
+
+  <%- include('../partials/tool-guide', { toolGuide: toolGuide }) %>
+
+  <script>window.VP_LANG = <%- JSON.stringify(zh ? 'zh' : 'en') %>;</script>
+  <script src="/low-prep/vocab-ppt/deck.js?v=1"></script>
+  <script src="/low-prep/vocab-ppt/vocab-ppt.js?v=2" defer></script>
+  <script src="/javascripts/account-coming-soon.js"></script>
+  <script src="/javascripts/milk-tea-footer.js"></script>
+</body>
+</html>
