@@ -107,6 +107,19 @@ img.vp-el { object-fit: contain; }
 .vp-show-stage .vp-slide { border-radius: 4px; }
 .vp-show-bar { display: flex; align-items: center; gap: 10px; color: #fff; font-size: .9rem; }
 .vp-show-bar .vp-btn { padding: 6px 14px; }
+.vp-tr-emoji { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 34px 26px; }
+.vp-emoji { width: 34px; height: 34px; padding: 2px; border: 1px solid #d3ddce; border-radius: 8px; background: #fff; color: #7c8b84; font-size: 1.05rem; line-height: 1; cursor: pointer; }
+.vp-emoji img { display: block; width: 100%; height: 100%; }
+.vp-emoji.is-none { border-style: dashed; }
+.vp-emoji.is-open, .vp-emoji:hover { border-color: #356e57; box-shadow: 0 0 0 2px #cfe3d6; }
+.vp-emoji-toggle { margin-top: 10px !important; }
+.vp-picker { margin: 8px 0 10px; padding: 10px; border: 1px solid #b9cbb4; border-radius: 10px; background: #fbfaf5; }
+.vp-picker-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.vp-picker input[type=search] { box-sizing: border-box; width: 100%; padding: 7px 9px; border: 1px solid #d3ddce; border-radius: 7px; font: inherit; }
+.vp-picker-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 5px; max-height: 220px; overflow: auto; margin: 8px 0; }
+.vp-pick { aspect-ratio: 1; padding: 3px; border: 1px solid transparent; border-radius: 8px; background: #fff; cursor: pointer; }
+.vp-pick img { display: block; width: 100%; height: 100%; }
+.vp-pick:hover, .vp-pick.is-current { border-color: #356e57; background: #eef5ef; }
 body.vp-showing { overflow: hidden; }
 
 @media (max-width: 960px) {
@@ -116,6 +129,7 @@ body.vp-showing { overflow: hidden; }
 }
 @media (max-width: 520px) {
   .vp-tr, .vp-tr-chars, .vp-tr-questions, .vp-tr-patterns { grid-template-columns: 22px minmax(0, 1fr) 26px; }
-  .vp-tr .vp-in-py, .vp-tr .vp-in-en { grid-column: 2; }
+  .vp-tr .vp-in-py, .vp-tr .vp-in-en, .vp-tr .vp-emoji { grid-column: 2; }
+  .vp-tr-emoji { grid-template-columns: 22px minmax(0, 1fr) 26px; }
   .vp-two { grid-template-columns: 1fr; }
 }

@@ -7,7 +7,7 @@
   <title>中文词汇课 PPT 生成器 · Mandarin Vocabulary PPT Generator - Chen Laoshi's Teaching Toolkit</title>
   <%- include('../partials/seo', { pageDescription: 'Type one lesson’s Chinese words, characters, questions and sentence patterns, pick Do Now activities, new-word slides, a one-slide review, vocabulary games and stroke-order pages, and download an editable 16:9 PowerPoint where every step appears on click. 输入一课的生词、练写字、问题和句型，选好热身、教新词、复习、游戏和笔顺页，下载可编辑、逐次点击的 PPT。' }) %>
   <link rel="stylesheet" href="/stylesheets/site-theme.css">
-  <link rel="stylesheet" href="/low-prep/vocab-ppt/vocab-ppt.css?v=2">
+  <link rel="stylesheet" href="/low-prep/vocab-ppt/vocab-ppt.css?v=3">
 </head>
 <body class="vp-page">
   <main class="vp-wrap">
@@ -35,8 +35,20 @@
           <label for="vpPaste"><%= L('Paste a word list, one word per line', '粘贴词表，每行一个词') %> <small><%= L('(characters only, or three columns from a table: characters, pinyin, English)', '（可以只有汉字，也可以从表格复制「汉字、拼音、英文」三列）') %></small></label>
           <textarea id="vpPaste" rows="4" spellcheck="false" placeholder="爸爸&#10;妈妈	māma	mom&#10;姐姐 | jiějie | older sister"></textarea>
           <div class="vp-row-actions">
-            <button type="button" class="vp-btn vp-btn-small" id="vpImport"><%= L('Add to the list', '导入词表') %></button>
+            <button type="button" class="vp-btn vp-btn-small" id="vpImport"><%= L('Add to the list to preview', '导入词表并预览') %></button>
             <button type="button" class="vp-btn vp-btn-small vp-btn-ghost" id="vpAuto" title="<%= L('Only blank boxes are filled; what you typed stays.', '只补空白格，已经填写的不改。') %>">✨ <%= L('Fill blank pinyin / English', '补全空白的拼音 / 英文') %></button>
+          </div>
+          <label class="vp-check vp-emoji-toggle"><input type="checkbox" id="vpEmojiOn"> 🙂 <%= L('Add an emoji to each word', '给生词配 emoji') %></label>
+          <p class="vp-note"><%= L('Pictures are matched automatically; click one next to a word to change it or leave that word without a picture. They show on the new-word slides, the review and the games.', '会自动配图；点词旁边的图可以换一个，或者这个词不配图。图会出现在教新词、全词复习和游戏页上。') %></p>
+          <div class="vp-picker" id="vpPicker" hidden>
+            <div class="vp-picker-head">
+              <strong id="vpPickerTitle"></strong>
+              <button type="button" class="vp-btn vp-btn-small vp-btn-ghost" id="vpPickerClose"><%= L('Close', '关闭') %></button>
+            </div>
+            <label for="vpPickerSearch"><%= L('Search in Chinese or English', '用中文或英文搜索') %></label>
+            <input id="vpPickerSearch" type="search" autocomplete="off" placeholder="<%= L('e.g. family, 苹果, happy', '比如：苹果、family、开心') %>">
+            <div class="vp-picker-results" id="vpPickerResults" role="listbox" aria-label="<%= L('Emoji to choose from', '可选的 emoji') %>"></div>
+            <button type="button" class="vp-btn vp-btn-small vp-btn-ghost" id="vpPickerNone"><%= L('No picture for this word', '这个词不配图') %></button>
           </div>
           <div class="vp-table" id="vpWords"></div>
           <button type="button" class="vp-link" data-add="words">+ <%= L('Add a word', '加一个词') %></button>
@@ -100,7 +112,7 @@
         <ul class="vp-warnings" id="vpWarnings"></ul>
         <p class="vp-note vp-preview-tip"><%= L('Click a slide to play it like PowerPoint: each click shows the next step.', '点击幻灯片可以像 PowerPoint 一样放映：每点一下出现下一步。') %></p>
         <div class="vp-slides" id="vpSlides"></div>
-        <p class="vp-credit"><%= L('Stroke-order pictures: hanzi-writer-data / Make Me a Hanzi (Arphic Public License).', '笔顺图数据：hanzi-writer-data / Make Me a Hanzi（Arphic Public License）。') %> <a href="/low-prep/vocab-ppt/COPYING-makemeahanzi.txt"><%= L('Licence', '许可') %></a></p>
+        <p class="vp-credit"><%= L('Stroke-order pictures: hanzi-writer-data / Make Me a Hanzi (Arphic Public License).', '笔顺图数据：hanzi-writer-data / Make Me a Hanzi（Arphic Public License）。') %> <a href="/low-prep/vocab-ppt/COPYING-makemeahanzi.txt"><%= L('Licence', '许可') %></a> · <%= L('Emoji: OpenMoji (CC BY-SA 4.0).', 'Emoji 图片：OpenMoji（CC BY-SA 4.0）。') %> <a href="https://openmoji.org" rel="noopener">openmoji.org</a></p>
       </section>
     </div>
   </main>
@@ -118,8 +130,8 @@
   <%- include('../partials/tool-guide', { toolGuide: toolGuide }) %>
 
   <script>window.VP_LANG = <%- JSON.stringify(zh ? 'zh' : 'en') %>;</script>
-  <script src="/low-prep/vocab-ppt/deck.js?v=1"></script>
-  <script src="/low-prep/vocab-ppt/vocab-ppt.js?v=2" defer></script>
+  <script src="/low-prep/vocab-ppt/deck.js?v=2"></script>
+  <script src="/low-prep/vocab-ppt/vocab-ppt.js?v=3" defer></script>
   <script src="/javascripts/account-coming-soon.js"></script>
   <script src="/javascripts/milk-tea-footer.js"></script>
 </body>

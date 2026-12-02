@@ -241,7 +241,12 @@
     birthday: 'birthday cake', tea: 'teacup without handle', milk: 'glass of milk', moon: 'crescent moon', exercise: 'person lifting weights',
     park: 'national park', river: 'water wave', lake: 'water wave', sky: 'sun behind cloud', grass: 'herb', fire: 'fire',
     car: 'automobile', boat: 'sailboat', ship: 'ship', football: 'soccer ball', soccer: 'soccer ball', rice: 'cooked rice',
-    computer: 'laptop', phone: 'mobile phone', cell: 'mobile phone', dinosaur: 'sauropod', hat: 'billed cap'
+    computer: 'laptop', phone: 'mobile phone', cell: 'mobile phone', dinosaur: 'sauropod', hat: 'billed cap',
+    // Family words: OpenMoji tags the cap "dad hat" and the breast-feeding emoji "mom", so name them here.
+    dad: 'man', father: 'man', daddy: 'man', papa: 'man', mom: 'woman', mother: 'woman', mum: 'woman', mommy: 'woman', mama: 'woman',
+    brother: 'boy', 'older brother': 'boy', 'elder brother': 'boy', 'younger brother': 'boy', 'big brother': 'boy', 'little brother': 'boy',
+    sister: 'girl', 'older sister': 'girl', 'elder sister': 'girl', 'younger sister': 'girl', 'big sister': 'girl', 'little sister': 'girl',
+    grandpa: 'old man', grandfather: 'old man', grandma: 'old woman', grandmother: 'old woman', baby: 'baby', family: 'family'
   };
   var preferredIndexCache = null;
   function preferredEntry(query, index) {

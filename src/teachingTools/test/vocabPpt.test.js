@@ -174,3 +174,32 @@ test('writer embeds the unmodified Andika font as EOT, as PowerPoint stores it',
   assert.match(files['ppt/presentation.xml'], /<p:embeddedFontLst><p:embeddedFont><p:font typeface="Andika"[^>]*\/><p:regular r:id="rId7"\/><\/p:embeddedFont><\/p:embeddedFontLst><\/p:presentation>/);
   assert.match(files['ppt/_rels/presentation.xml.rels'], /Id="rId7" Type="[^"]*\/relationships\/font" Target="fonts\/font1.fntdata"/);
 });
+
+test('emoji: only when switched on, never for a word set to "no picture", and animated with its card', function () {
+  var png = new Uint8Array([137, 80, 78, 71]);
+  var words = [{ zh: '妈妈', py: 'māma', en: 'mom', hex: '1F469' }, { zh: '爸爸', py: 'bàba', en: 'dad', hex: '1F468', emojiBy: 'none' }, { zh: '家', py: 'jiā', en: 'home', hex: '1F3E0' }];
+  var ctx = { emojiImages: { '1F469': { data: png, src: 'a.svg' }, '1F468': { data: png, src: 'b.svg' }, '1F3E0': { data: png, src: 'c.svg' } } };
+  var modules = ['new-words', 'review', 'game-missing', 'game-fly'].map(function (k) { return { key: k, on: true }; });
+  function pics(slide) { return slide.els.filter(function (e) { return e.type === 'image'; }); }
+
+  var off = Deck.build({ words: words, modules: modules }, ctx).slides;
+  assert.equal(off.reduce(function (n, s) { return n + pics(s).length; }, 0), 0, 'no emoji while switched off');
+
+  var on = Deck.build({ emojiOn: true, words: words, modules: modules }, ctx).slides;
+  var nw = on.filter(function (s) { return s.module === 'new-words'; });
+  assert.equal(pics(nw[0]).length, 1);
+  assert.equal(pics(nw[1]).length, 0, 'no picture for a word set to none');
+  assert.ok(nw[0].els.some(function (e) { return e.name === 'Emoji credit'; }), 'OpenMoji credit on slides with emoji');
+  assert.ok(!nw[1].els.some(function (e) { return e.name === 'Emoji credit'; }));
+  assert.equal(Deck.steps(nw[0]), 2, 'still two clicks per new word');
+
+  var flySlide = on.filter(function (s) { return s.module === 'game-fly'; })[0];
+  pics(flySlide).forEach(function (p) {
+    var card = flySlide.els.filter(function (e) { return e.name === 'Word ' + p.name.replace('Emoji ', ''); })[0];
+    assert.deepEqual(p.anims, card.anims, 'emoji flies in with its card');
+  });
+
+  var files = Writer.buildFiles({ slides: [nw[0]] });
+  assert.ok(files['ppt/media/image1.png'], 'emoji PNG embedded');
+  assert.match(files['ppt/slides/slide1.xml'], /<p:pic>.*name="Emoji 妈妈" descr="mom"/);
+});

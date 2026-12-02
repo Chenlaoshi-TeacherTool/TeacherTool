@@ -206,7 +206,8 @@
         xml = spXml(el, id, fonts);
       }
       var groups = 0;
-      (el.anims || []).forEach(function (a) {
+      // A picture without data is left out, so it must not get an animation either.
+      if (xml) (el.anims || []).forEach(function (a) {
         effects.push({ spid: id, step: a.step, fx: a.fx, grpId: groups, isSp: el.type !== 'image' });
         groups += 1;
       });
@@ -361,13 +362,17 @@
     var files = {};
     var exts = {};
     var mediaCount = 0;
+    var stored = []; // [{ data, name }]: the same picture (e.g. one emoji on many slides) is stored once
     var media = {
       add: function (data, ext) {
         var e = ext === 'jpeg' || ext === 'jpg' ? 'jpeg' : 'png';
+        var hit = stored.find(function (m) { return m.data === data; });
+        if (hit) return hit.name;
         exts[e] = true;
         mediaCount += 1;
         var name = 'image' + mediaCount + '.' + e;
         files['ppt/media/' + name] = data;
+        stored.push({ data: data, name: name });
         return name;
       }
     };

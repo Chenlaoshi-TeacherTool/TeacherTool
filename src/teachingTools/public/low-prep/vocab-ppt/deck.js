@@ -264,6 +264,24 @@
     return paras;
   }
 
+  /** The word's emoji picture (OpenMoji, CC BY-SA 4.0), or null when the word has none. */
+  function emojiFor(w, ctx) {
+    var img = w.hex && ctx && ctx.emojiImages && ctx.emojiImages[w.hex];
+    return img && (img.data || img.src) ? img : null;
+  }
+
+  function emojiEl(w, img, x, y, s, anims) {
+    return { type: 'image', x: x, y: y, w: s, h: s, data: img.data, ext: 'png', src: img.src, name: 'Emoji ' + w.zh, descr: w.en || w.zh, anims: anims || null };
+  }
+
+  var EMOJI_CREDIT = 'Emoji: OpenMoji · CC BY-SA 4.0';
+  function withCredit(slide) {
+    if (slide.els.some(function (el) { return el.type === 'image' && /^Emoji /.test(el.name || ''); })) {
+      slide.els.push(text(9.2, 7.06, 3.75, 0.3, [para(mix(EMOJI_CREDIT, 9, 'A3ACA7'), 'r')], { name: 'Emoji credit', inset: 0.02 }));
+    }
+    return slide;
+  }
+
   function badge(n, x, y, size, color) {
     return text(x, y, size, size, [para([{ t: String(n), font: 'en', size: Math.round(size * 34), bold: true, color: 'FFFFFF' }])], { shape: 'ellipse', fill: color || C.red, inset: 0, name: 'Number ' + n });
   }
@@ -428,38 +446,43 @@
     });
   }
 
-  function newWords(d, o) {
+  function newWords(d, o, ctx) {
     var together = o.mode === 'all';
     return d.words.map(function (w, i) {
       var py = clean(w.py);
       var en = clean(w.en);
+      var pic = emojiFor(w, ctx);
+      // With a picture, the emoji sits on the left and the word column moves right.
+      var x = pic ? 4.75 : 0.7;
+      var cw = pic ? 7.95 : 11.9;
       var els = [
         text(0.5, 0.3, 3, 0.5, [para(mix('生词 New word  ' + (i + 1) + ' / ' + d.words.length, 16, C.muted), 'l')], { name: 'Counter' }),
-        text(0.7, 0.75, 11.9, 3.85, [para(mix(w.zh, fit(w.zh, 11.9, 3.85, 230, { font: 'zh' }), C.dark))], { name: 'Characters' })
+        text(x, 0.75, cw, 3.85, [para(mix(w.zh, fit(w.zh, cw, 3.85, 230, { font: 'zh' }), C.dark))], { name: 'Characters' })
       ];
+      if (pic) els.push(emojiEl(w, pic, 0.85, 1.35, 3.6));
       var step = 0;
       if (py) {
         step += 1;
-        els.push(text(0.7, 4.6, 11.9, 1.3, [para([{ t: py, font: 'py', size: fit(py, 11.9, 1.3, 80, { font: 'py' }), color: C.red }])], { name: 'Pinyin', anims: together ? null : [{ step: step, fx: 'fade' }] }));
+        els.push(text(x, 4.6, cw, 1.3, [para([{ t: py, font: 'py', size: fit(py, cw, 1.3, 80, { font: 'py' }), color: C.red }])], { name: 'Pinyin', anims: together ? null : [{ step: step, fx: 'fade' }] }));
       }
       if (en) {
         step += 1;
-        els.push(text(0.7, 5.9, 11.9, 1.1, [para(mix(en, fit(en, 11.9, 1.1, 54, { maxLines: 2 }), C.muted))], { name: 'English', anims: together ? null : [{ step: step, fx: 'fade' }] }));
+        els.push(text(x, 5.9, cw, 1.1, [para(mix(en, fit(en, cw, 1.1, 54, { maxLines: 2 }), C.muted))], { name: 'English', anims: together ? null : [{ step: step, fx: 'fade' }] }));
       }
-      return { module: 'new-words', label: w.zh, els: els.concat(footer(d.lessonTitle)) };
+      return withCredit({ module: 'new-words', label: w.zh, els: els.concat(footer(d.lessonTitle)) });
     });
   }
 
-  function review(d, o) {
+  function review(d, o, ctx) {
     var show = { py: !!o.showPy, en: !!o.showEn };
     var els = header('复习 Review', '全部生词 All the words', C.blue);
     var n = d.words.length;
     if (!n) return [];
     var aspect = show.en || show.py ? 1.15 : 1.35;
     grid(n, { x: 0.55, y: 1.8, w: 12.25, h: 5.2 }, aspect, n > 20 ? 0.12 : 0.2).forEach(function (cell, i) {
-      els.push(text(cell.x, cell.y, cell.w, cell.h, cardParas(d.words[i], cell, show), { shape: 'roundRect', radius: 0.1, fill: C.card, line: { color: C.cardLine, w: 1.5 }, inset: 0.05, name: 'Word ' + d.words[i].zh }));
+      els = els.concat(cardEls(d.words[i], cell, show, 'Word ' + d.words[i].zh, { radius: 0.1, line: { color: C.cardLine, w: 1.5 } }, ctx));
     });
-    return [{ module: 'review', label: '复习', els: els.concat(footer(d.lessonTitle)) }];
+    return [withCredit({ module: 'review', label: '复习', els: els.concat(footer(d.lessonTitle)) })];
   }
 
   // Deterministic shuffle so a preview and its download match.
@@ -473,11 +496,19 @@
     return a;
   }
 
-  function cardEl(w, cell, show, name, extra) {
-    return text(cell.x, cell.y, cell.w, cell.h, cardParas(w, cell, show), Object.assign({ shape: 'roundRect', radius: 0.12, fill: C.card, line: { color: C.cardLine, w: 2 }, inset: 0.05, name: name }, extra || {}));
+  /** A word card; with an emoji the picture takes the top of the card and the words sit below it. */
+  function cardEls(w, cell, show, name, extra, ctx, colors) {
+    extra = Object.assign({ shape: 'roundRect', radius: 0.12, fill: C.card, line: { color: C.cardLine, w: 2 }, inset: 0.05, name: name }, extra || {});
+    var pic = emojiFor(w, ctx);
+    if (!pic) return [text(cell.x, cell.y, cell.w, cell.h, cardParas(w, cell, show, colors), extra)];
+    var s = Math.min(cell.h * 0.42, cell.w * 0.62);
+    var top = cell.h * 0.06;
+    var rest = { w: cell.w, h: cell.h - top - s };
+    var card = text(cell.x, cell.y, cell.w, cell.h, cardParas(w, rest, show, colors), Object.assign(extra, { anchor: 'b' }));
+    return [card, emojiEl(w, pic, cell.x + (cell.w - s) / 2, cell.y + top, s, extra.anims ? extra.anims.slice() : null)];
   }
 
-  function missing(d, o) {
+  function missing(d, o, ctx) {
     var words = d.words.slice(0, 12);
     if (words.length < 3) return [];
     var rounds = Math.max(1, Math.min(5, Number(o.rounds) || 2));
@@ -491,18 +522,18 @@
       els.push(text(8.6, 0.32, 4.2, 0.46, [para(mix('点击：一个词消失 → 再点击：答案', 14, C.muted), 'r')], { inset: 0.02, name: 'How to play' }));
       grid(words.length, { x: 0.6, y: 1.85, w: 12.15, h: 5.15 }, 1.3, 0.25).forEach(function (cell, i) {
         if (i === missingIdx) {
-          els.push(cardEl(words[i], cell, show, 'Missing word', { anims: [{ step: 1, fx: 'fadeOut' }] }));
-          els.push(text(cell.x, cell.y, cell.w, cell.h, cardParas(words[i], cell, show, { zh: 'FFFFFF', py: 'FFF4D6', en: 'FFF4D6' }), { shape: 'roundRect', radius: 0.12, fill: C.red, inset: 0.05, name: 'Answer', anims: [{ step: 2, fx: 'fade' }] }));
+          els = els.concat(cardEls(words[i], cell, show, 'Missing word', { anims: [{ step: 1, fx: 'fadeOut' }] }, ctx));
+          els = els.concat(cardEls(words[i], cell, show, 'Answer', { fill: C.red, line: null, anims: [{ step: 2, fx: 'fade' }] }, ctx, { zh: 'FFFFFF', py: 'FFF4D6', en: 'FFF4D6' }));
         } else {
-          els.push(cardEl(words[i], cell, show, 'Word ' + words[i].zh));
+          els = els.concat(cardEls(words[i], cell, show, 'Word ' + words[i].zh, null, ctx));
         }
       });
-      out.push({ module: 'game-missing', label: "What's Missing? " + (r + 1), els: els.concat(footer(d.lessonTitle)) });
+      out.push(withCredit({ module: 'game-missing', label: "What's Missing? " + (r + 1), els: els.concat(footer(d.lessonTitle)) }));
     }
     return out;
   }
 
-  function reveal(d, o) {
+  function reveal(d, o, ctx) {
     var show = { py: !!o.showPy, en: !!o.showEn };
     var rnd = seeded((o.seed || 7) + 11);
     return chunk(d.words, 12).map(function (group, gi) {
@@ -511,7 +542,7 @@
       var cells = grid(group.length, { x: 0.6, y: 1.85, w: 12.15, h: 5.15 }, 1.3, 0.25);
       var order = group.map(function (w, i) { return i; });
       if (o.order === 'random') order = shuffled(order, rnd);
-      cells.forEach(function (cell, i) { els.push(cardEl(group[i], cell, show, 'Word ' + group[i].zh)); });
+      cells.forEach(function (cell, i) { els = els.concat(cardEls(group[i], cell, show, 'Word ' + group[i].zh, null, ctx)); });
       cells.forEach(function (cell, i) {
         var num = gi * 12 + i + 1;
         var big = Math.min(110, cell.h * 72 * 0.5);
@@ -520,19 +551,19 @@
           para([{ t: String(num), font: 'en', size: Math.max(12, big * 0.28), bold: true, color: 'F6F3EA' }])
         ], { shape: 'roundRect', radius: 0.12, fill: COVERS[i % COVERS.length], inset: 0.04, name: 'Cover ' + num, anims: [{ step: order.indexOf(i) + 1, fx: 'fadeOut' }] }));
       });
-      return { module: 'game-reveal', label: '问号揭晓', els: els.concat(footer(d.lessonTitle)) };
+      return withCredit({ module: 'game-reveal', label: '问号揭晓', els: els.concat(footer(d.lessonTitle)) });
     });
   }
 
-  function fly(d, o) {
+  function fly(d, o, ctx) {
     var show = { py: !!o.showPy, en: !!o.showEn };
     return chunk(d.words, 12).map(function (group, gi) {
       var els = header('游戏 Game', '词卡飞入 Flying cards' + (gi ? ' (' + (gi + 1) + ')' : ''), C.gold);
       els.push(text(8.6, 0.32, 4.2, 0.46, [para(mix('每点击一次，飞来一张词卡', 14, C.muted), 'r')], { inset: 0.02, name: 'How to play' }));
       grid(group.length, { x: 0.6, y: 1.85, w: 12.15, h: 5.15 }, 1.3, 0.25).forEach(function (cell, i) {
-        els.push(cardEl(group[i], cell, show, 'Word ' + group[i].zh, { line: { color: COVERS[i % COVERS.length], w: 3 }, anims: [{ step: i + 1, fx: 'fly' }] }));
+        els = els.concat(cardEls(group[i], cell, show, 'Word ' + group[i].zh, { line: { color: COVERS[i % COVERS.length], w: 3 }, anims: [{ step: i + 1, fx: 'fly' }] }, ctx));
       });
-      return { module: 'game-fly', label: '词卡飞入', els: els.concat(footer(d.lessonTitle)) };
+      return withCredit({ module: 'game-fly', label: '词卡飞入', els: els.concat(footer(d.lessonTitle)) });
     });
   }
 
@@ -587,7 +618,9 @@
     data = data || {};
     return {
       lessonTitle: clean(data.lessonTitle),
-      words: (data.words || []).filter(function (w) { return w && clean(w.zh); }).map(function (w) { return { zh: clean(w.zh), py: clean(w.py), en: clean(w.en) }; }),
+      words: (data.words || []).filter(function (w) { return w && clean(w.zh); }).map(function (w) {
+        return { zh: clean(w.zh), py: clean(w.py), en: clean(w.en), hex: data.emojiOn && w.emojiBy !== 'none' ? clean(w.hex) : '' };
+      }),
       chars: (data.chars || []).filter(function (c) { return c && clean(c.zh); }).map(function (c) { return { zh: clean(c.zh), py: clean(c.py), en: clean(c.en) }; }),
       questions: (data.questions || []).filter(function (q) { return q && clean(q.zh); }),
       patterns: data.patterns || []

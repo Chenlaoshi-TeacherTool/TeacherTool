@@ -30,6 +30,7 @@
   function defaultState() {
     return {
       lessonTitle: '',
+      emojiOn: false,
       words: [],
       chars: [],
       questions: [],
@@ -106,7 +107,8 @@
           state.patterns.map(function (p, k) { return '<option value="' + k + '"' + (Number(row.pattern) === k ? ' selected' : '') + '>' + (k + 1) + '. ' + esc(p.zh || '…') + '</option>'; }).join('') +
           '</select></label><label class="vp-check"><input type="checkbox" data-t="questions" data-i="' + i + '" data-f="write"' + (row.write !== false ? ' checked' : '') + '> ' + T('Use in “Write it down”', '用于「独立书写」') + '</label></div>';
       }
-      return '<div class="vp-tr vp-tr-' + name + '"><span class="vp-idx">' + (i + 1) + '</span>' + cells +
+      var pic = name === 'words' && state.emojiOn ? emojiButton(row, i) : '';
+      return '<div class="vp-tr vp-tr-' + name + (pic ? ' vp-tr-emoji' : '') + '"><span class="vp-idx">' + (i + 1) + '</span>' + cells + pic +
         '<button type="button" class="vp-del" data-del="' + name + '" data-i="' + i + '" title="' + T('Delete', '删除') + '" aria-label="' + T('Delete', '删除') + '">✕</button>' + extra + '</div>';
     }).join('');
     $(cfg.el).innerHTML = html || '<p class="vp-empty-row">' + T('Nothing yet.', '还没有内容。') + '</p>';
@@ -123,7 +125,12 @@
     if (t.dataset && t.dataset.t && TABLES[t.dataset.t] && t.dataset.f && t.type !== 'checkbox' && t.tagName !== 'SELECT') {
       state[t.dataset.t][Number(t.dataset.i)][t.dataset.f] = t.value;
       if (t.dataset.t === 'patterns') renderTable('questions');
-      if (t.dataset.t === 'words') $('vpWordCount').textContent = '(' + state.words.length + ')';
+      if (t.dataset.t === 'words') {
+        $('vpWordCount').textContent = '(' + state.words.length + ')';
+        var w = state.words[Number(t.dataset.i)];
+        if (t.dataset.f !== 'py' && w.emojiBy === 'auto') { w.emojiBy = ''; w.hex = ''; w.emoji = ''; }
+        if (state.emojiOn) { clearTimeout(matchTimer); matchTimer = setTimeout(autoEmoji, 700); }
+      }
       changed();
     }
   });
@@ -167,6 +174,7 @@
     $('vpPaste').value = '';
     renderTables();
     changed();
+    if (state.emojiOn) autoEmoji();
     status(T('Added ' + (state.words.length - before) + ' new words (blank boxes of existing words were filled).', '新增 ' + (state.words.length - before) + ' 个词；已有的词只补了空白格。'));
   });
 
@@ -213,6 +221,164 @@
       changed();
       status(T(n + ' blank boxes filled. Please check them.', '补全了 ' + n + ' 个空白格，请检查一下。'));
     }).catch(function () { status(T('Could not load the dictionary. Type pinyin and English by hand.', '词典没加载成功，请手动填写拼音和英文。')); });
+  });
+
+  /* ---------- emoji (OpenMoji via the shared emoji-core; loaded only when switched on) ---------- */
+
+  var emojiImgs = {}; // hexcode → { src, data?, promise? }
+  var matchTimer = 0;
+  var pickerRow = -1;
+  var pickerTimer = 0;
+
+  function emojiReady() {
+    var p = Promise.resolve();
+    if (!window.ChenWordlist) p = p.then(function () { return loadScript('/shared/wordlist-core.js?v=zh-1'); });
+    if (!window.ChenEmoji) p = p.then(function () { return loadScript('/shared/emoji-core.js?v=family-1'); });
+    return p.then(function () {
+      return window.ChenWordlist && window.ChenWordlist.loadCedict ? window.ChenWordlist.loadCedict().catch(function () {}) : null;
+    }).then(function () { return window.ChenEmoji.load(); });
+  }
+
+  function emojiButton(row, i) {
+    var has = row.hex && row.emojiBy !== 'none';
+    return '<button type="button" class="vp-emoji' + (has ? '' : ' is-none') + (pickerRow === i ? ' is-open' : '') + '" data-emoji="' + i + '" title="' +
+      esc(has ? T('Change the emoji', '换一个 emoji') : T('Choose an emoji', '选一个 emoji')) + '">' +
+      (has ? '<img alt="" src="' + esc(window.ChenEmoji ? window.ChenEmoji.svgUrl(row.hex) : '') + '">' : (row.emojiBy === 'none' ? '–' : '＋')) + '</button>';
+  }
+
+  /** Finds an emoji for every word that has none yet (a teacher's own choice is never replaced). */
+  function autoEmoji() {
+    if (!state.emojiOn) return Promise.resolve();
+    var todo = state.words.filter(function (w) { return (w.zh || '').trim() && !w.hex && !w.emojiBy; });
+    if (!todo.length) { renderTables(); schedule(); return Promise.resolve(); }
+    status(T('Matching emoji…', '正在配 emoji……'));
+    return emojiReady().then(function (index) {
+      var miss = 0;
+      todo.forEach(function (w) {
+        var hit = window.ChenEmoji.match({ zh: w.zh.trim(), en: (w.en || '').split(/[;,]/)[0].trim() }, index, { translate: true });
+        if (hit && hit.hexcode) { w.hex = hit.hexcode; w.emoji = hit.emoji; w.emojiBy = 'auto'; }
+        else miss++;
+      });
+      saveDraft();
+      renderTables();
+      schedule();
+      status(miss ? T(miss + ' words have no emoji yet. Click ＋ next to a word to choose one.', '有 ' + miss + ' 个词没配上 emoji，点词旁边的 ＋ 自己选。')
+        : T('Emoji added. Click one to change it.', '已配好 emoji，点图可以换。'));
+    }).catch(function () { status(T('The emoji could not be loaded. Check your internet connection.', 'emoji 加载失败，请检查网络连接。')); });
+  }
+
+  /** Emoji pictures for the deck: the SVG for the preview, a PNG drawn from it for the .pptx. */
+  function emojiImages() {
+    var out = {};
+    if (!state.emojiOn || !window.ChenEmoji) return out;
+    state.words.forEach(function (w) {
+      if (!w.hex || w.emojiBy === 'none') return;
+      var e = emojiImgs[w.hex] = emojiImgs[w.hex] || { src: window.ChenEmoji.svgUrl(w.hex) };
+      out[w.hex] = e;
+    });
+    return out;
+  }
+
+  function rasterize(hex) {
+    var e = emojiImgs[hex];
+    if (e.data) return Promise.resolve();
+    e.promise = e.promise || new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () {
+        var c = document.createElement('canvas');
+        c.width = c.height = 480;
+        c.getContext('2d').drawImage(img, 0, 0, 480, 480);
+        c.toBlob(function (blob) {
+          if (!blob) { reject(new Error('png')); return; }
+          blob.arrayBuffer().then(function (buf) { e.data = new Uint8Array(buf); resolve(); }, reject);
+        }, 'image/png');
+      };
+      img.onerror = function () { reject(new Error('svg')); };
+      img.src = e.src;
+    }).catch(function () {
+      // Fall back to OpenMoji's small PNG rather than leaving the picture out.
+      return window.ChenEmoji.fetchPng(hex).then(function (data) { if (data) e.data = data; else e.promise = null; });
+    });
+    return e.promise;
+  }
+
+  function ensureEmojiPngs() {
+    var imgs = emojiImages();
+    return Promise.all(Object.keys(imgs).map(rasterize));
+  }
+
+  $('vpEmojiOn').addEventListener('change', function () {
+    state.emojiOn = $('vpEmojiOn').checked;
+    if (!state.emojiOn) closePicker();
+    renderTables();
+    changed();
+    if (state.emojiOn) autoEmoji();
+  });
+
+  function renderPicker() {
+    var root = $('vpPickerResults');
+    var query = $('vpPickerSearch').value.trim();
+    var w = state.words[pickerRow];
+    if (!w || !window.ChenEmoji) return;
+    emojiReady().then(function (index) {
+      if ($('vpPickerSearch').value.trim() !== query || state.words[pickerRow] !== w) return;
+      var results = query ? window.ChenEmoji.search(query, index, { limit: 48 }) : [];
+      if (!results.length) {
+        root.innerHTML = '<p class="vp-note">' + esc(query ? T('No emoji found. Try another word, in English if you can.', '没有找到。换个词试试，用英文搜更容易找到。') : T('Type a word to search.', '输入一个词来搜索。')) + '</p>';
+        return;
+      }
+      root.innerHTML = results.map(function (entry) {
+        var cur = entry.hexcode === w.hex && w.emojiBy !== 'none';
+        return '<button type="button" class="vp-pick' + (cur ? ' is-current' : '') + '" data-pick="' + esc(entry.hexcode) + '" data-char="' + esc(entry.emoji) + '" title="' + esc(entry.annotation || '') + '">' +
+          '<img alt="' + esc(entry.annotation || '') + '" loading="lazy" src="' + esc(window.ChenEmoji.svgUrl(entry.hexcode)) + '"></button>';
+      }).join('');
+    }).catch(function () { root.innerHTML = '<p class="vp-note">' + esc(T('The emoji could not be loaded. Check your internet connection.', 'emoji 加载失败，请检查网络连接。')) + '</p>'; });
+  }
+
+  function openPicker(i) {
+    var w = state.words[i];
+    if (!w) return;
+    pickerRow = i;
+    $('vpPickerTitle').textContent = T('Emoji for ', '给这个词选 emoji：') + (w.zh || '');
+    $('vpPickerSearch').value = (w.zh || '').trim();
+    $('vpPicker').hidden = false;
+    renderTables();
+    $('vpPickerResults').innerHTML = '';
+    emojiReady().then(renderPicker, renderPicker);
+    $('vpPickerSearch').focus();
+    $('vpPickerSearch').select();
+  }
+
+  function closePicker() {
+    if (pickerRow < 0) return;
+    pickerRow = -1;
+    $('vpPicker').hidden = true;
+    renderTables();
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-emoji]');
+    if (b) { openPicker(Number(b.dataset.emoji)); return; }
+    var p = e.target.closest('[data-pick]');
+    if (p && pickerRow >= 0) {
+      var w = state.words[pickerRow];
+      w.hex = p.dataset.pick;
+      w.emoji = p.dataset.char;
+      w.emojiBy = 'pick';
+      // Remembered per word, so the site's other tools use the same picture.
+      window.ChenEmoji.remember({ zh: (w.zh || '').trim() }, w.emoji);
+      closePicker();
+      changed();
+    }
+  });
+  $('vpPickerSearch').addEventListener('input', function () { clearTimeout(pickerTimer); pickerTimer = setTimeout(renderPicker, 250); });
+  $('vpPickerClose').addEventListener('click', closePicker);
+  $('vpPickerNone').addEventListener('click', function () {
+    var w = state.words[pickerRow];
+    if (w) { w.emojiBy = 'none'; w.hex = ''; w.emoji = ''; }
+    closePicker();
+    changed();
   });
 
   /* ---------- modules ---------- */
@@ -431,7 +597,10 @@
 
   $('vpExample').addEventListener('click', function () {
     var F = Deck.FAMILY;
+    var emojiOn = state.emojiOn;
+    closePicker();
     state = defaultState();
+    state.emojiOn = emojiOn;
     state.lessonTitle = F.lessonTitle;
     state.words = F.words.map(function (w) { return Object.assign({}, w); });
     state.chars = Deck.extractChars(F.words).filter(function (c) { return F.chars.indexOf(c.zh) >= 0; });
@@ -444,17 +613,22 @@
     syncInputs();
     changed();
     status(T('Family example loaded. Try changing anything.', '已载入「家庭」示例，可以随意修改。'));
+    if (state.emojiOn) autoEmoji();
   });
 
   $('vpClear').addEventListener('click', function () {
     if (!window.confirm(T('Clear all words, characters, questions and patterns?', '清空所有生词、练写字、问题和句型？'))) return;
+    var emojiOn = state.emojiOn;
+    closePicker();
     state = defaultState();
+    state.emojiOn = emojiOn;
     syncInputs();
     changed();
   });
 
   function syncInputs() {
     $('vpTitle').value = state.lessonTitle || '';
+    $('vpEmojiOn').checked = !!state.emojiOn;
     $('vpFontZh').value = state.fonts.zh;
     $('vpFontPy').value = state.fonts.py;
     renderTables();
@@ -570,7 +744,7 @@
   var previewSteps = [];
 
   function render() {
-    current = Deck.build(state, { strokeImages: strokeImages() });
+    current = Deck.build(state, { strokeImages: strokeImages(), emojiImages: emojiImages() });
     var loading = strokesWanted() && state.chars.some(function (c) { var e = strokeCache[(c.zh || '').trim()]; return !e || e.status === 'loading'; });
     var warnings = current.warnings.filter(function (w) { return !(loading && w.code === 'nostroke'); });
     $('vpWarnings').innerHTML = warnings.map(function (w) { return '<li>⚠️ ' + esc(WARN[w.code] ? WARN[w.code](w) : w.code) + '</li>'; }).join('') +
@@ -685,9 +859,9 @@
     status(T('Building the PowerPoint…', '正在生成 PPT……'));
     var libs = [];
     if (!window.JSZip) libs.push(loadScript('/vendor/jszip.min.js'));
-    if (!window.VocabPptWriter) libs.push(loadScript('/low-prep/vocab-ppt/pptx-writer.js?v=2'));
-    Promise.all(libs).then(function () { return Promise.all([ensureStrokes(), pinyinFont()]); }).then(function (got) {
-      current = Deck.build(state, { strokeImages: strokeImages() });
+    if (!window.VocabPptWriter) libs.push(loadScript('/low-prep/vocab-ppt/pptx-writer.js?v=4'));
+    Promise.all(libs).then(function () { return Promise.all([ensureStrokes(), pinyinFont(), ensureEmojiPngs()]); }).then(function (got) {
+      current = Deck.build(state, { strokeImages: strokeImages(), emojiImages: emojiImages() });
       return window.VocabPptWriter.buildPptx({ title: state.lessonTitle || 'Vocabulary', fonts: fontsForDeck(), slides: current.slides, embeddedFonts: got[1] ? [got[1]] : [] }, window.JSZip, 'blob');
     }).then(function (blob) {
       var a = document.createElement('a');
@@ -709,4 +883,5 @@
   syncInputs();
   ensureStrokes();
   render();
+  if (state.emojiOn) emojiReady().then(function () { renderTables(); autoEmoji(); }, function () {});
 })();
