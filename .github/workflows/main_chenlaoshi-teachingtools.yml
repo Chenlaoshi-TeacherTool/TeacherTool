@@ -65,6 +65,12 @@ jobs:
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_D196E7570F344B148742DAF19260137F }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_242D5CD45A904F3D8C067D10D38E0BDD }}
 
+      - name: Snapshot the live sitemap for IndexNow
+        continue-on-error: true
+        run: |
+          unzip -q release.zip 'scripts/indexnow-submit.js' 'config/indexNow.js' -d indexnow
+          node indexnow/scripts/indexnow-submit.js snapshot indexnow/before.json
+
       - name: Deploy to Azure Web App
         id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
@@ -72,3 +78,7 @@ jobs:
           app-name: 'chenlaoshi-teachingtools'
           slot-name: 'Production'
           package: release.zip
+
+      - name: Tell IndexNow (Bing) about new pages
+        continue-on-error: true
+        run: node indexnow/scripts/indexnow-submit.js submit indexnow/before.json

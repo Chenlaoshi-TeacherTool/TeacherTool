@@ -2,6 +2,7 @@ var express = require('express');
 var router = express.Router();
 var siteContentStore = require('../services/siteContentStore');
 var siteMap = require('../config/siteMap');
+var indexNow = require('../config/indexNow');
 var membership = require('../config/membership');
 var popularTools = require('../services/popularTools');
 var tools = require('../config/tools');
@@ -415,6 +416,11 @@ router.get('/robots.txt', function(req, res) {
     'Sitemap: ' + baseUrl + '/sitemap.xml',
     ''
   ].join('\n'));
+});
+
+// IndexNow ownership file: search engines fetch it to check submitted URLs.
+router.get(indexNow.keyPath, function(req, res) {
+  res.type('text/plain').send(indexNow.KEY);
 });
 
 router.get('/sitemap.xml', async function(req, res, next) {
