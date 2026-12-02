@@ -125,7 +125,7 @@
         .home-tool-card__link:focus-visible { outline: 3px solid #bb952e; outline-offset: 5px; border-radius: 12px; }
         .home-tool-card .fresh-badge { align-self: flex-start; margin: -6px 0 10px; }
         .home-fav-hint { margin: 18px 0 0; color: var(--muted); font-size: .95rem; }
-        .home-newest { margin-top: 56px; }
+        .home-newest { margin-bottom: 56px; }
         .home-newest .eyebrow { margin-bottom: 12px; border-color: var(--leaf-line); background: var(--leaf-wash); color: var(--leaf); }
         .home-newest h2 { margin: 0; color: var(--chalk); font-family: 'DM Serif Display', 'Noto Sans SC', serif; font-size: clamp(1.8rem, 3vw, 2.4rem); font-weight: 400; }
         .home-newest-intro { margin: 8px 0 0; color: var(--muted); }
@@ -242,6 +242,24 @@
 
     <section class="home-paths-section" aria-labelledby="home-paths-heading">
         <div class="home-paths-shell">
+            <section class="home-newest" aria-labelledby="home-newest-heading">
+                <div class="eyebrow"><%= t('home.newestEyebrow') %></div>
+                <h2 id="home-newest-heading"><%= t('home.newestHeading') %></h2>
+                <p class="home-newest-intro"><%= t('home.newestIntro') %></p>
+                <div class="home-newest-grid">
+                    <% newestTools.forEach(function(tool) { %>
+                    <div class="home-newest-card" data-fav-ref="<%= tool.href %>">
+                        <a href="<%= tool.href %>">
+                            <span class="home-newest-icon" aria-hidden="true"><%= tool.icon || '✨' %></span>
+                            <span class="home-newest-meta"><span class="fresh-badge fresh-badge--<%= tool.fresh %>"><%= t(tool.fresh === 'updated' ? 'home.freshUpdated' : 'home.freshNew') %></span> <time datetime="<%= tool.freshDate %>"><%= tool.freshDate.slice(5).replace('-', '/') %></time></span>
+                            <h3><%= t(tool.titleKey) %></h3>
+                            <p><%= tool.fresh === 'updated' && tool.updated ? (lang === 'zh' ? tool.updated.zh : tool.updated.en) : t(tool.descKey) %></p>
+                        </a>
+                    </div>
+                    <% }); %>
+                </div>
+            </section>
+
             <%# Signed-in teachers with favorites see "My favorite tools" here instead (script at the end of the page). %>
             <header class="home-paths-header" id="homeToolsHeader"
                 data-fav-eyebrow="<%= t('home.myToolsEyebrow') %>" data-fav-heading="<%= t('home.myToolsHeading') %>" data-fav-intro="<%= t('home.myToolsIntro') %>">
@@ -270,24 +288,6 @@
                 <a href="/teaching-tools" class="btn"><%= t('home.browseAll') %></a>
                 <a href="/teaching-tools/teacher-library/teacher-library.html#favorites" class="btn btn-secondary" id="homeManageFavorites" hidden><%= t('home.manageFavorites') %></a>
             </div>
-
-            <section class="home-newest" aria-labelledby="home-newest-heading">
-                <div class="eyebrow"><%= t('home.newestEyebrow') %></div>
-                <h2 id="home-newest-heading"><%= t('home.newestHeading') %></h2>
-                <p class="home-newest-intro"><%= t('home.newestIntro') %></p>
-                <div class="home-newest-grid">
-                    <% newestTools.forEach(function(tool) { %>
-                    <div class="home-newest-card" data-fav-ref="<%= tool.href %>">
-                        <a href="<%= tool.href %>">
-                            <span class="home-newest-icon" aria-hidden="true"><%= tool.icon || '✨' %></span>
-                            <span class="home-newest-meta"><span class="fresh-badge fresh-badge--<%= tool.fresh %>"><%= t(tool.fresh === 'updated' ? 'home.freshUpdated' : 'home.freshNew') %></span> <time datetime="<%= tool.freshDate %>"><%= tool.freshDate.slice(5).replace('-', '/') %></time></span>
-                            <h3><%= t(tool.titleKey) %></h3>
-                            <p><%= tool.fresh === 'updated' && tool.updated ? (lang === 'zh' ? tool.updated.zh : tool.updated.en) : t(tool.descKey) %></p>
-                        </a>
-                    </div>
-                    <% }); %>
-                </div>
-            </section>
 
             <div class="home-paths-about">
                 <span><strong><%= t('home.newHereStrong') %></strong> <%= t('home.newHereText') %></span>
