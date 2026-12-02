@@ -8,7 +8,7 @@
   <%- include('../partials/seo', { pageDescription: 'Make a Christmas name coloring page for every student: paste your class list, pick lights, gifts, snowflakes, candy, ornaments, stockings, bells or mittens, and print one US Letter page per student or download PNG/SVG. 圣诞节快乐名字涂色页：贴上全班名单，每个学生一页，名字自动缩放放进横幅，打印或下载 PNG / SVG。' }) %>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&family=ZCOOL+KuaiLe&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Noto+Sans+SC:wght@400;700;900&family=ZCOOL+KuaiLe&display=swap">
   <link rel="stylesheet" href="/stylesheets/site-theme.css">
   <link rel="stylesheet" href="/low-prep/christmas-name-coloring/christmas-name-coloring.css?v=2">
   <style>@page { size: letter portrait; margin: 0; }</style>
@@ -30,6 +30,7 @@
       <section class="xn-panel" aria-label="<%= L('Settings', '设置') %>">
         <h2><label for="xnNames"><%= L('Student names', '学生名字') %></label></h2>
         <p class="xn-note"><%= L('One name per line, Chinese or English. Empty lines and extra spaces are removed.', '每行一个名字，中文或英文都可以。空行和前后空格会自动去掉。') %></p>
+        <p class="xn-note xn-py-tip" id="xnPyTip" hidden><%= L('Pinyin is automatic. To fix a surname reading, write it after a |, e.g. 曾小明 | zēng xiǎo míng', '拼音自动生成。多音字姓氏读错了，可以在 | 后面写对，例如：曾小明 | zēng xiǎo míng') %></p>
         <textarea id="xnNames" class="xn-textarea xn-names" rows="9" spellcheck="false" placeholder="王小明&#10;李乐&#10;欧阳娜娜&#10;Noah"></textarea>
         <p class="xn-note xn-count" id="xnCount" role="status"></p>
 
@@ -58,6 +59,10 @@
           <button type="button" data-value="cute"><span class="xn-font-cute"><%= L('Cute', '可爱款') %></span></button>
           <button type="button" data-value="plain"><span class="xn-font-plain"><%= L('Plain bold', '普通黑体') %></span></button>
         </div>
+
+        <h2 class="xn-h2-gap"><%= L('Pinyin', '拼音') %></h2>
+        <label class="xn-check"><input type="checkbox" id="xnPinyin"> <%= L('Add pinyin above the Chinese (names and sentences)', '中文上面加拼音（名字和句子都加）') %></label>
+        <p class="xn-note"><%= L('English names stay as they are. With pinyin on, Chinese names print a little smaller so both fit on the banner.', '英文名不加拼音。加拼音后，中文名字会稍微小一点，让拼音和名字都放进横幅。') %></p>
 
         <h2 class="xn-h2-gap"><%= L('Colors', '颜色') %></h2>
         <label class="xn-check"><input type="checkbox" id="xnColor"> <%= L('Color version (for a color printer or a sample to show)', '彩色版（彩色打印，或做一张示范）') %></label>
@@ -89,8 +94,9 @@
   <%- include('../partials/tool-guide', { toolGuide: toolGuide }) %>
 
   <script>window.XN_LANG = <%- JSON.stringify(zh ? 'zh' : 'en') %>;</script>
+  <script src="/shared/wordlist-core.js?v=zh-3"></script>
   <script src="/low-prep/christmas-name-coloring/templates.js?v=1"></script>
-  <script src="/low-prep/christmas-name-coloring/christmas-name-coloring.js?v=2" defer></script>
+  <script src="/low-prep/christmas-name-coloring/christmas-name-coloring.js?v=6" defer></script>
   <script src="/javascripts/account-coming-soon.js"></script>
   <script src="/javascripts/milk-tea-footer.js"></script>
 </body>

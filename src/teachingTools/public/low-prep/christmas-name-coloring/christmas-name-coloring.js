@@ -36,6 +36,8 @@
     plain: FONT_STACK_TAIL
   };
   var BANNER_CY = 410; // centre of the banner in every template
+  var PY_FAMILY = "Andika,'Noto Sans',sans-serif"; // single-storey ɑ, like the rest of the site's pinyin
+  var NAME_MAX_WITH_PY = 62; // name size cap when pinyin also has to fit on the banner
 
   var DEFAULT_PATTERN = { zh: '我是…', en: 'I am…' };
 
@@ -46,6 +48,8 @@
     tiles: document.getElementById('xnTiles'),
     reroll: document.getElementById('xnReroll'),
     color: document.getElementById('xnColor'),
+    pinyin: document.getElementById('xnPinyin'),
+    pyTip: document.getElementById('xnPyTip'),
     pages: document.getElementById('xnPages'),
     empty: document.getElementById('xnEmpty'),
     pager: document.getElementById('xnPager'),
@@ -62,6 +66,7 @@
     font: 'cute',
     view: 'single',
     color: false,
+    pinyin: false,
     current: 0,
     shuffle: []
   };
@@ -79,20 +84,25 @@
       if (s.font === 'plain' || s.font === 'cute') state.font = s.font;
       if (s.view === 'all' || s.view === 'single') state.view = s.view;
       state.color = !!s.color;
+      state.pinyin = !!s.pinyin;
     } catch (e) { /* ignore */ }
   }
   function save() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
         names: els.names.value, patterns: els.patterns.value, assign: state.assign,
-        tpl: state.tpl, font: state.font, view: state.view, color: state.color
+        tpl: state.tpl, font: state.font, view: state.view, color: state.color, pinyin: state.pinyin
       }));
     } catch (e) { /* ignore */ }
   }
 
   /* ---------- input parsing ---------- */
+  // each line: 名字  or  名字 | pīn yīn  (the part after | fixes the name's pinyin)
   function readNames() {
-    return els.names.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    return els.names.value.split(/\r?\n/).map(function (line) {
+      var parts = line.split(/[|｜]/);
+      return { name: (parts[0] || '').trim(), py: parts.slice(1).join(' ').trim() };
+    }).filter(function (n) { return n.name; });
   }
   function withEllipsis(s) {
     s = s.trim();
@@ -218,6 +228,91 @@
     return ctx.measureText(str).width;
   }
 
+  /* ---------- pinyin ---------- */
+  function isHan(ch) { return /[㐀-鿿豈-﫿]/.test(ch); }
+  // one syllable per character of `text` ('' for anything that is not a Chinese character)
+  function charSyllables(text, override) {
+    var core = window.ChenWordlist;
+    var chars = Array.from(text);
+    var han = chars.filter(isHan).length;
+    if (!han || !core) return null;
+    var out = chars.map(function () { return ''; });
+    if (override) {
+      var given = override.trim().split(/\s+/);
+      if (given.length !== han && core.splitPinyin) { try { given = core.splitPinyin(override.replace(/\s+/g, '')) || given; } catch (e) { /* keep */ } }
+      if (given.length === han) {
+        var k = 0;
+        chars.forEach(function (ch, i) { if (isHan(ch)) out[i] = given[k++]; });
+        return out;
+      }
+    }
+    var i = 0;
+    while (i < chars.length) {
+      if (!isHan(chars[i])) { i++; continue; }
+      var j = i;
+      while (j < chars.length && isHan(chars[j])) j++;
+      var py = '';
+      try { py = core.toPinyin(chars.slice(i, j).join(''), { spaced: true }); } catch (e) { py = ''; }
+      var syl = py.trim().split(/\s+/).filter(Boolean);
+      for (var m = i; m < j; m++) {
+        if (syl.length === j - i) out[m] = syl[m - i];
+        else { try { out[m] = core.toPinyin(chars[m]); } catch (e) { out[m] = ''; } } // 儿化 etc.: char by char
+      }
+      i = j;
+    }
+    return out;
+  }
+  // width of a pinyin row once placeRuby has spaced it out (syllables + the gaps between them)
+  function pyWidth(syls, size, weight) {
+    if (!syls) return 0;
+    var list = syls.filter(Boolean);
+    var w = 0;
+    list.forEach(function (py) { w += textWidth(py, weight || 400, size, PY_FAMILY); });
+    return w + Math.max(0, list.length - 1) * size * 0.35;
+  }
+  // Put each syllable centred over its character; push apart any that would touch, then re-centre.
+  function placeRuby(textEl, syls, from, baseY, pySize, weight, fill, bounds) {
+    var items = [];
+    syls.forEach(function (py, i) {
+      if (!py) return;
+      var ext;
+      try { ext = textEl.getExtentOfChar(from + i); } catch (e) { return; }
+      items.push({ py: py, cx: ext.x + ext.width / 2, w: textWidth(py, weight, pySize, PY_FAMILY) });
+    });
+    if (!items.length) return [];
+    var before = (items[0].cx + items[items.length - 1].cx) / 2;
+    var gap = pySize * 0.35;
+    for (var k = 1; k < items.length; k++) {
+      var minC = items[k - 1].cx + items[k - 1].w / 2 + gap + items[k].w / 2;
+      if (items[k].cx < minC) items[k].cx = minC;
+    }
+    var shift = before - (items[0].cx + items[items.length - 1].cx) / 2;
+    if (bounds) { // keep the whole row inside the shape
+      var lo = items[0].cx - items[0].w / 2 + shift, hi = items[items.length - 1].cx + items[items.length - 1].w / 2 + shift;
+      if (hi - lo <= bounds.max - bounds.min) {
+        if (lo < bounds.min) shift += bounds.min - lo;
+        else if (hi > bounds.max) shift -= hi - bounds.max;
+      }
+    }
+    var anchor = textEl;
+    return items.map(function (it) {
+      var t = document.createElementNS(SVG_NS, 'text');
+      t.setAttribute('class', 'xn-py');
+      t.setAttribute('x', (it.cx + shift).toFixed(2));
+      t.setAttribute('y', baseY.toFixed(2));
+      t.setAttribute('font-family', PY_FAMILY);
+      t.setAttribute('font-size', pySize.toFixed(2));
+      if (weight !== 400) t.setAttribute('font-weight', String(weight));
+      t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('fill', fill);
+      t.setAttribute('text-rendering', 'geometricPrecision');
+      t.textContent = it.py;
+      anchor.parentNode.insertBefore(t, anchor.nextSibling);
+      anchor = t;
+      return { el: t, left: it.cx + shift - it.w / 2, right: it.cx + shift + it.w / 2 };
+    });
+  }
+
   /* ---------- pattern layout inside one shape ---------- */
   function splitTwo(str) {
     var chars = Array.from(str);
@@ -229,21 +324,28 @@
     var cut = Math.ceil(chars.length / 2);
     return [chars.slice(0, cut).join(''), chars.slice(cut).join('')];
   }
-  function layoutPattern(geo, zh, en) {
+  function layoutPattern(geo, zh, en, withPy) {
     var c = geo.y + 1.5; // vertical centre of the original 我是… / I am… block
     var zhW = function (s, size) { return textWidth(s, 700, size, FONT_STACK_TAIL); };
     var enW = function (s, size) { return textWidth(s, 400, size, FONT_STACK_TAIL); };
     function attempt(size, lines) {
       var zhLines = !zh ? [] : (lines === 2 ? splitTwo(zh) : [zh]);
-      var lh = size * 1.12;
+      var syls = zhLines.map(function (l) { return withPy ? charSyllables(l) : null; });
+      var hasPy = syls.some(Boolean);
+      var pyS = Math.max(3.5, Math.round(size * 0.55 * 4) / 4);
+      var pyRow = hasPy ? pyS * 0.95 + size * 0.08 : 0;
+      var lh = size * 1.12 + pyRow;
       var enSize = en ? Math.max(5, Math.round(size * 0.74 * 4) / 4) : 0;
       var total = zhLines.length * lh + (en ? enSize * 1.25 : 0);
       var top = c - total / 2;
-      var baselines = [];
+      var baselines = [], pyBaselines = [];
       for (var i = 0; i < zhLines.length; i++) {
-        var b = top + lh * i + size * 0.92;
+        var b = top + lh * i + pyRow + size * 0.92;
         if (zhW(zhLines[i], size) > usableWidth(geo, b - size * 0.88, b + size * 0.12)) return null;
         baselines.push(b);
+        var pb = top + lh * i + pyS * 0.8;
+        if (syls[i] && pyWidth(syls[i], pyS) > usableWidth(geo, pb - pyS * 0.9, pb + pyS * 0.25)) return null;
+        pyBaselines.push(pb);
       }
       var enLayout = null;
       if (en) {
@@ -254,13 +356,14 @@
         if (enW(en, s) > room) return null;
         enLayout = { size: s, y: eb };
       }
-      return { size: size, lines: zhLines, baselines: baselines, en: enLayout };
+      return { size: size, lines: zhLines, baselines: baselines, en: enLayout, syls: syls, pyBaselines: pyBaselines, pySize: pyS };
     }
     var s, r;
     for (s = 9.5; s >= 8; s -= 0.25) if ((r = attempt(s, 1))) return r;
     if (zh && Array.from(zh).length >= 4) for (s = 9.5; s >= 6.5; s -= 0.25) if ((r = attempt(s, 2))) return r;
     for (s = 7.75; s >= 5; s -= 0.25) if ((r = attempt(s, 1))) return r;
-    return attempt(5, Array.from(zh).length >= 4 ? 2 : 1) || { size: 5, lines: [zh], baselines: [c + 2], en: en ? { size: 4, y: c + 8 } : null };
+    if (withPy && (r = layoutPattern(geo, zh, en, false))) return r; // no room for pinyin in this shape: leave it out
+    return attempt(5, Array.from(zh).length >= 4 ? 2 : 1) || { size: 5, lines: [zh], baselines: [c + 2], en: en ? { size: 4, y: c + 8 } : null, syls: [] };
   }
 
   function setLines(textEl, x, lines, baselines) {
@@ -281,16 +384,26 @@
   }
 
   function applyPatterns(svg, id, parts, patterns) {
-    if (isDefaultPatterns(patterns)) return; // leave the original text exactly as designed
+    var isDefault = isDefaultPatterns(patterns);
+    if (isDefault && !state.pinyin) return; // leave the original text exactly as designed
     var geo = shapeGeometry(id);
     var cache = {};
     parts.pairs.forEach(function (pair, i) {
       var p = patterns[i % patterns.length];
       var g = geo[i];
       var key = i + '|' + p.zh + '|' + p.en;
-      var lay = cache[key] || (cache[key] = layoutPattern(g, p.zh, p.en));
+      var lay = cache[key] || (cache[key] = layoutPattern(g, p.zh, p.en, state.pinyin));
       pair.zh.setAttribute('font-size', String(lay.size));
       setLines(pair.zh, g.x, lay.lines.length ? lay.lines : [''], lay.baselines.length ? lay.baselines : [g.y]);
+      var from = 0;
+      (lay.syls || []).forEach(function (syl, li) {
+        if (syl) {
+          var pb = lay.pyBaselines[li];
+          var room = usableWidth(g, pb - lay.pySize * 0.9, pb + lay.pySize * 0.25);
+          placeRuby(pair.zh, syl, from, pb, lay.pySize, 400, '#444', { min: g.x - room / 2, max: g.x + room / 2 });
+        }
+        from += lay.lines[li].length;
+      });
       if (pair.en) {
         if (lay.en) {
           pair.en.textContent = p.en;
@@ -302,6 +415,7 @@
       }
     });
 
+    if (isDefault) return;
     var themeZh = (parts.title.textContent.split(' · ')[0] || '').trim();
     var themeEn = (parts.sub.textContent.split(' · ')[0] || '').trim();
     if (patterns.length === 1) {
@@ -316,10 +430,13 @@
   }
 
   /* ---------- name fitting ---------- */
-  function fitName(nameEl, name, fontKey) {
+  function fitName(nameEl, entry, fontKey) {
+    var name = entry.name;
     var family = NAME_FONTS[fontKey];
     var maxW = parseFloat(nameEl.getAttribute('data-max-width'));
     var maxSize = parseFloat(nameEl.getAttribute('data-max-size'));
+    var syls = state.pinyin ? charSyllables(name, entry.py) : null;
+    if (syls) maxSize = Math.min(maxSize, NAME_MAX_WITH_PY);
     var spacing = parseFloat(nameEl.getAttribute('letter-spacing')) || 0;
     var stroke = parseFloat(nameEl.getAttribute('stroke-width')) || 0;
     var n = Array.from(name).length;
@@ -346,8 +463,25 @@
         nameEl.setAttribute('font-size', String(size));
       }
     } catch (e) { /* not rendered: keep the canvas estimate */ }
-    // keep a smaller name vertically centred on the banner (at full size this is the template's own y=446)
-    nameEl.setAttribute('y', (BANNER_CY + size * 0.36).toFixed(1));
+    if (!syls) {
+      // keep a smaller name vertically centred on the banner (at full size this is the template's own y=446)
+      nameEl.setAttribute('y', (BANNER_CY + size * 0.36).toFixed(1));
+      return size;
+    }
+    // pinyin row + name, centred together on the banner
+    var pySize = Math.min(19, Math.max(8, size * 0.3));
+    for (var tries = 0; tries < 12; tries++) {
+      var total = pySize * 0.85 + size * 0.12 + size;
+      var top = BANNER_CY - total / 2;
+      nameEl.setAttribute('y', (top + pySize * 0.85 + size * 0.12 + size * 0.88).toFixed(1));
+      var placed = placeRuby(nameEl, syls, 0, top + pySize * 0.8, pySize, 700, '#222');
+      if (!placed.length) break;
+      var left = Math.min.apply(null, placed.map(function (q) { return q.left; }));
+      var right = Math.max.apply(null, placed.map(function (q) { return q.right; }));
+      if (right - left <= maxW - 3 || pySize <= 6) break;
+      placed.forEach(function (q) { q.el.remove(); });
+      pySize -= 1;
+    }
     return size;
   }
 
@@ -391,16 +525,16 @@
     return state.tpl;
   }
 
-  function buildSvg(id, name, patterns) {
+  function buildSvg(id, entry, patterns) {
     var svg = document.importNode(templateRoot(id), true);
     var parts = textParts(svg);
     if (!fitHost) fitHost = makeHost();
     fitHost.appendChild(svg); // rendered (but invisible) so the name width can be checked
-    fitName(parts.name, name, state.font);
+    fitName(parts.name, entry, state.font);
     applyPatterns(svg, id, parts, patterns);
     if (state.color) applyColor(svg, id);
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', name);
+    svg.setAttribute('aria-label', entry.name);
     return svg;
   }
 
@@ -420,7 +554,8 @@
     els.pages.classList.toggle('is-single', state.view === 'single');
 
     var frag = document.createDocumentFragment();
-    pagesData = names.map(function (name, i) {
+    pagesData = names.map(function (entry, i) {
+      var name = entry.name;
       var id = templateFor(i);
       var card = document.createElement('figure');
       card.className = 'xn-card';
@@ -440,7 +575,7 @@
       bar.appendChild(actions);
       var sheet = document.createElement('div');
       sheet.className = 'xn-sheet';
-      sheet.appendChild(buildSvg(id, name, patterns));
+      sheet.appendChild(buildSvg(id, entry, patterns));
       card.appendChild(bar);
       card.appendChild(sheet);
       frag.appendChild(card);
@@ -464,8 +599,9 @@
   }
 
   /* ---------- fonts ---------- */
+  var PY_SAMPLE = 'abcdefghijklmnopqrstuvwxyzāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü';
   function fontsFor(names, patterns) {
-    var nameText = names.join('') || '名字';
+    var nameText = names.map(function (n) { return n.name; }).join('') || '名字';
     var patText = patterns.map(function (p) { return p.zh + p.en; }).join('') + '圣诞彩灯礼物盒雪花糖果球袜铃铛手套我是中间写上你的名字在每个图案里把句子完整涂颜色剪下来贴窗户';
     var family = state.font === 'cute' ? "'ZCOOL KuaiLe'" : "'Noto Sans SC'";
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
@@ -473,7 +609,9 @@
       document.fonts.load('900 100px ' + family, nameText),
       document.fonts.load('700 10px \'Noto Sans SC\'', patText),
       document.fonts.load('400 10px \'Noto Sans SC\'', patText),
-      document.fonts.load('900 26px \'Noto Sans SC\'', patText)
+      document.fonts.load('900 26px \'Noto Sans SC\'', patText),
+      state.pinyin ? document.fonts.load('400 10px Andika', PY_SAMPLE) : null,
+      state.pinyin ? document.fonts.load('700 10px Andika', PY_SAMPLE) : null
     ]).catch(function () {});
   }
 
@@ -510,7 +648,7 @@
     });
     var text = Object.keys(chars).sort().join('');
     var url = 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900' +
-      (state.font === 'cute' ? '&family=ZCOOL+KuaiLe' : '') + '&text=' + encodeURIComponent(text);
+      (state.font === 'cute' ? '&family=ZCOOL+KuaiLe' : '') + (state.pinyin ? '&family=Andika:wght@400;700' : '') + '&text=' + encodeURIComponent(text);
     if (fontCssCache[url]) return fontCssCache[url];
     fontCssCache[url] = fetch(url).then(function (r) {
       if (!r.ok) throw new Error('font css');
@@ -651,6 +789,11 @@
     });
   });
   els.color.addEventListener('change', function () { state.color = els.color.checked; scheduleRender(0); });
+  els.pinyin.addEventListener('change', function () {
+    state.pinyin = els.pinyin.checked;
+    els.pyTip.hidden = !state.pinyin;
+    scheduleRender(0);
+  });
   els.prev.addEventListener('click', function () { go(-1); });
   els.next.addEventListener('click', function () { go(1); });
   document.addEventListener('keydown', function (e) {
@@ -684,6 +827,8 @@
   load();
   if (!els.patterns.value.trim()) els.patterns.value = DEFAULT_PATTERN.zh + ' | ' + DEFAULT_PATTERN.en;
   els.color.checked = state.color;
+  els.pinyin.checked = state.pinyin;
+  els.pyTip.hidden = !state.pinyin;
   buildTiles();
   syncSeg('assign', state.assign);
   syncSeg('font', state.font);
