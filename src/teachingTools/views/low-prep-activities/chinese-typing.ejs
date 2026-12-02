@@ -1,0 +1,130 @@
+<% var zh = lang === 'zh'; function L(en, cn) { return zh ? cn : en; } %><!DOCTYPE html>
+<html lang="<%= lang %>">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#356e57">
+  <title>中文打字练习 · Chinese Typing Practice - Chen Laoshi's Teaching Toolkit</title>
+  <%- include('../partials/seo', { pageDescription: 'Chinese typing practice for students: paste a passage or a word list, choose pinyin shown, hidden or on request, and send a student link. Practice links are free; members can give a one-try typing test and see each student\'s accuracy, time and the characters they typed wrong. Built-in web pinyin keyboard for computers with no Chinese input. 中文打字练习：老师输入文章或字词，可选拼音，发链接给学生打字；考试版把正确率和用时报告给老师。' }) %>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/stylesheets/site-theme.css">
+  <link rel="stylesheet" href="/shared/game-sharing.css?v=template1">
+  <link rel="stylesheet" href="/low-prep/chinese-typing/chinese-typing.css?v=1">
+</head>
+<body class="ct-page" data-lang="<%= lang %>">
+  <main class="ct-wrap">
+    <header class="ct-header">
+      <a href="/teaching-tools#low-prep-activities" class="back-btn back-btn--light"><%= L('← Back to Teaching Tools', '← 返回教学工具') %></a>
+      <p class="ct-eyebrow"><%= L('Type · check · report', '打字 · 正确率 · 用时') %></p>
+      <h1>⌨️ <%= L('Chinese Typing Practice', '中文打字练习') %></h1>
+      <p><%= L('Paste a passage or a word list and send students a link. They type each character with their own Chinese keyboard — or the built-in web pinyin keyboard if their computer has none. A wrong character stays wrong, and at the end students see their accuracy and time.', '贴上一段文章或一组字词，把链接发给学生。学生用自己的中文输入法打字；电脑没有中文输入法的，可以用网页里自带的拼音键盘。打错了不能改，继续往下打，最后看正确率和用时。') %></p>
+    </header>
+
+    <section class="ct-panel" aria-labelledby="ctTextHeading">
+      <p class="ct-kicker"><%= L('Step 1', '第一步') %></p>
+      <h2 id="ctTextHeading"><%= L('What should students type?', '学生要打什么？') %></h2>
+      <div class="ct-tabs" role="radiogroup" aria-label="<%= L('Content type', '内容类型') %>">
+        <label><input type="radio" name="ctMode" value="article" checked> 📄 <%= L('Passage', '文章') %></label>
+        <label><input type="radio" name="ctMode" value="words"> 🔤 <%= L('Word list', '字词') %></label>
+      </div>
+      <label class="ct-field"><span><%= L('Title (students see it)', '标题（学生会看到）') %></span><input id="ctTitle" class="ct-input" maxlength="120" placeholder="<%= L('e.g. Lesson 5 typing', '例如：第五课 打字练习') %>"></label>
+      <label class="ct-field" id="ctArticleField"><span><%= L('Passage', '文章') %></span>
+        <textarea id="ctText" class="ct-textarea" maxlength="1500" placeholder="今天是星期一，天气很好。我和妈妈一起去公园……"></textarea>
+      </label>
+      <label class="ct-field" id="ctWordsField" hidden><span><%= L('Words — one per line, or separated by spaces / commas', '字词：一行一个，或者用空格、逗号隔开') %></span>
+        <textarea id="ctWords" class="ct-textarea" placeholder="今年&#10;上课&#10;休息&#10;电影"></textarea>
+      </label>
+      <div class="ct-actions">
+        <button id="ctExample" class="ct-btn ct-btn-small" type="button">✨ <%= L('Fill in an example', '填一个示范') %></button>
+        <span id="ctScriptSlot"></span>
+      </div>
+      <p id="ctCount" class="ct-count" role="status"></p>
+
+      <div class="ct-settings">
+        <div class="ct-setting">
+          <strong><%= L('Pinyin', '拼音') %></strong>
+          <label><input type="radio" name="ctPinyin" value="hint" checked> <span><%= L('Students can click “Show pinyin” (counted in the report)', '学生可以点「显示拼音」（报告里记录次数）') %></span></label>
+          <label><input type="radio" name="ctPinyin" value="show"> <span><%= L('Always show pinyin', '一直显示拼音') %></span></label>
+          <label><input type="radio" name="ctPinyin" value="hide"> <span><%= L('No pinyin', '不显示拼音') %></span></label>
+        </div>
+        <div class="ct-setting">
+          <strong><%= L('Typing rules', '打字规则') %></strong>
+          <label><input id="ctPunct" type="checkbox"> <span><%= L('Students type punctuation too', '标点符号也要打') %></span></label>
+          <label id="ctShuffleRow"><input id="ctShuffle" type="checkbox"> <span><%= L('Shuffle the words for each student', '每个学生的字词顺序打乱') %></span></label>
+          <label><input id="ctWebKeyboard" type="checkbox"> <span><%= L('Turn on the web pinyin keyboard by default (e.g. Chromebooks with no Chinese input)', '默认打开网页拼音键盘（比如学校电脑没有中文输入法）') %></span></label>
+        </div>
+      </div>
+    </section>
+
+    <section class="ct-panel" aria-labelledby="ctPyHeading">
+      <p class="ct-kicker"><%= L('Step 2', '第二步') %></p>
+      <h2 id="ctPyHeading"><%= L('Check the pinyin, then try it yourself', '检查拼音，自己先试一试') %></h2>
+      <p><%= L('Pinyin is added automatically. Click a character to fix its reading (e.g. a polyphone).', '拼音是自动加的。点一个字可以改它的读音（比如多音字）。') %></p>
+      <div id="ctPyCheck" class="ct-pycheck" lang="zh"></div>
+      <div class="ct-actions">
+        <button id="ctTry" class="ct-btn ct-btn-primary" type="button">▶ <%= L('Try it as a student', '用学生的画面试一试') %></button>
+        <button id="ctTryClose" class="ct-btn" type="button" hidden>✕ <%= L('Close preview', '关掉预览') %></button>
+      </div>
+      <div id="ctPreview" class="ct-preview"></div>
+    </section>
+
+    <section class="ct-panel" aria-labelledby="ctLinksHeading">
+      <p class="ct-kicker"><%= L('Step 3', '第三步') %></p>
+      <h2 id="ctLinksHeading"><%= L('Send a link to students', '发链接给学生') %></h2>
+      <div class="ct-link-types">
+        <div class="ct-link-type">
+          <h3>📝 <%= L('Practice link', '练习版链接') %> <span class="ct-badge" style="background:#e7f1ec;color:#24503f"><%= L('Free', '免费') %></span></h3>
+          <ul>
+            <li><%= L('No names, no scores saved', '不用写名字，不记录成绩') %></li>
+            <li><%= L('Students can practise again and again', '学生可以一直练') %></li>
+            <li><%= L('A score card at the end to screenshot and send you', '打完有成绩卡，学生可以截图发给你') %></li>
+          </ul>
+          <button id="ctSharePractice" class="ct-btn ct-btn-primary" type="button">🔗 <%= L('Create practice link', '生成练习版链接') %></button>
+        </div>
+        <div class="ct-link-type">
+          <h3>🏁 <%= L('Test link', '考试版链接') %> <span class="ct-badge"><%= L('Members', '会员') %></span></h3>
+          <ul>
+            <li><%= L('Students write their name; one try per name', '学生写名字，每个名字只能交一次') %></li>
+            <li><%= L('You see accuracy, time, pinyin hints and wrong characters', '你能看到正确率、用时、看拼音次数和打错的字') %></li>
+            <li><%= L('Class summary and spreadsheet download', '全班汇总，可以下载表格') %></li>
+          </ul>
+          <button id="ctShareExam" class="ct-btn ct-btn-primary" type="button">🔗 <%= L('Create test link', '生成考试版链接') %></button>
+          <p class="ct-hint"><%= L('Collecting scores is part of the', '收集成绩是') %> <a href="/membership"><%= L('teacher membership', '会员功能') %></a>.</p>
+        </div>
+      </div>
+      <p class="ct-hint"><%= L('Links stay open for 7 days (180 days for members). They also appear in My activities.', '链接有效 7 天（会员 180 天），也会出现在「我的活动」里。') %></p>
+      <div id="ctLinks" class="ct-links"></div>
+
+      <div id="ctResultsBox" class="ct-results-box" hidden>
+        <div class="ct-results-head">
+          <h3 id="ctResultsTitle"></h3>
+          <div class="ct-actions">
+            <button id="ctResultsReload" class="ct-btn ct-btn-small" type="button">↻ <%= L('Refresh', '刷新') %></button>
+            <button id="ctResultsCsv" class="ct-btn ct-btn-small" type="button">⬇ <%= L('Download spreadsheet (CSV)', '下载表格 (CSV)') %></button>
+          </div>
+        </div>
+        <p id="ctResultsStatus" class="ct-hint" role="status"></p>
+        <div id="ctSummary" class="ct-summary"></div>
+        <div id="ctClassMissesWrap" hidden>
+          <strong><%= L('Characters the class typed wrong most', '全班最常打错的字') %></strong>
+          <div id="ctClassMisses" class="ct-class-misses"></div>
+        </div>
+        <div class="ct-table-wrap"><table id="ctTable" class="ct-table"></table></div>
+      </div>
+    </section>
+  </main>
+
+  <%- include('../partials/tool-guide', { toolGuide: toolGuide }) %>
+
+  <script src="/shared/wordlist-core.js?v=zh-1"></script>
+  <script src="/shared/zh-script.js?v=4"></script>
+  <script src="/shared/zh-content.js?v=4"></script>
+  <script src="/shared/game-sharing.js?v=zh1" defer></script>
+  <script src="/low-prep/chinese-typing/typing-core.js?v=1"></script>
+  <script src="/low-prep/chinese-typing/typing-ime.js?v=1"></script>
+  <script src="/low-prep/chinese-typing/typing-ui.js?v=1"></script>
+  <script src="/low-prep/chinese-typing/chinese-typing.js?v=1" defer></script>
+  <script src="/javascripts/account-coming-soon.js"></script>
+  <script src="/javascripts/milk-tea-footer.js"></script>
+</body>
+</html>

@@ -90,6 +90,7 @@ var TOOLS = [
   { href: '/teaching-tools/spin-wheel?mode=hanzi', added: '2026-11-22', icon: '🀄', titleKey: 'teachingToolsIndex.hanziWheelTitle', scopeKey: 'teachingToolsIndex.hanziWheelScope', descKey: 'teachingToolsIndex.hanziWheelDesc', actionKey: 'teachingToolsIndex.openGenerator', section: 'hanzi', uses: ['print', 'project'], subject: 'chinese' },
   { href: '/teaching-tools/component-cards', added: '2026-11-23', icon: '🎨', titleKey: 'teachingToolsIndex.componentCardsTitle', scopeKey: 'teachingToolsIndex.componentCardsScope', descKey: 'teachingToolsIndex.componentCardsDesc', actionKey: 'teachingToolsIndex.openGenerator', section: 'hanzi', uses: ['print', 'project'], subject: 'chinese' },
   { href: '/teaching-tools/character-unscrambler', added: '2026-11-02', icon: '✂️', titleKey: 'teachingToolsIndex.charUnscramblerTitle', scopeKey: 'teachingToolsIndex.charUnscramblerScope', descKey: 'teachingToolsIndex.charUnscramblerDesc', actionKey: 'teachingToolsIndex.openGenerator', section: 'hanzi', uses: ['print'], subject: 'chinese' },
+  { href: '/teaching-tools/chinese-typing', added: '2026-12-02', icon: '⌨️', keywords: ['打字', 'typing', '输入法', 'keyboard', '拼音', 'pinyin', '正确率', 'test'], titleKey: 'teachingToolsIndex.typingTitle', scopeKey: 'teachingToolsIndex.typingScope', descKey: 'teachingToolsIndex.typingDesc', actionKey: 'teachingToolsIndex.openActivity', section: 'hanzi', uses: ['independent'], subject: 'chinese' },
   { href: '/teaching-tools/yu-duoyinzi-font', added: '2026-08-21', icon: '🈶', keywords: ['多音字', 'polyphonic'], titleKey: 'teachingToolsIndex.fontTitle', scopeKey: 'teachingToolsIndex.fontScope', descKey: 'teachingToolsIndex.fontDesc', actionKey: 'teachingToolsIndex.viewAndDownload', section: 'hanzi', uses: ['print'], subject: 'chinese' },
   { href: '/teaching-tools/independent-reading', added: '2026-08-11', icon: '📖', titleKey: 'teachingToolsIndex.independentReadingTitle', scopeKey: 'teachingToolsIndex.independentReadingScope', descKey: 'teachingToolsIndex.independentReadingDesc', actionKey: 'teachingToolsIndex.openActivity', section: 'reading', uses: ['print'] },
   { href: '/teaching-tools/book-generator', added: '2026-08-25', icon: '🎧', titleKey: 'teachingToolsIndex.bookGenTitle', scopeKey: 'teachingToolsIndex.bookGenScope', descKey: 'teachingToolsIndex.bookGenDesc', actionKey: 'teachingToolsIndex.openTool', section: 'reading', uses: ['independent'], limitedFree: true },
@@ -136,7 +137,7 @@ var DIRECTORY = {
     'paper-games': 'tearPaperBingoTitle'
   },
   'online-practice': {
-    practice: 'wordMatchTitle pixelArtTitle sentenceReorderTitle hanziWordChoiceTitle timeMachineTitle measureWordsTitle wouldYouRatherTitle sentenceLadderTitle',
+    practice: 'wordMatchTitle pixelArtTitle sentenceReorderTitle hanziWordChoiceTitle timeMachineTitle measureWordsTitle wouldYouRatherTitle sentenceLadderTitle typingTitle',
     creation: 'bookGenTitle socialMediaHubTitle'
   },
   printables: {

@@ -17,6 +17,8 @@
     'pixel-art': { icon: '👾', label: chinese ? '像素画猜猜看' : 'Pixel Art Guessing', tool: '/teaching-tools/pixel-art' },
     'sentence-ladder': { icon: '🪜', label: chinese ? '扩句阶梯' : 'Sentence Ladder', tool: '/teaching-tools/sentence-ladder' },
     'vocabulary-gacha': { icon: '🎲', label: chinese ? '词汇扭蛋机' : 'Vocabulary Gacha', tool: '/teaching-tools/vocabulary-gacha' },
+    'chinese-typing': { icon: '⌨️', label: chinese ? '中文打字 · 练习版' : 'Chinese Typing · Practice', tool: '/teaching-tools/chinese-typing' },
+    'chinese-typing-exam': { icon: '⌨️', label: chinese ? '中文打字 · 考试版' : 'Chinese Typing · Test', tool: '/teaching-tools/chinese-typing' },
     book: { icon: '📖', label: 'Book', tool: '/teaching-tools/book-generator' }
   };
   var find = function (id) { return document.getElementById(id); };
@@ -223,8 +225,9 @@
       }
       if (status && status.gallery) {
         var ladder = item.type === 'sentence-ladder';
-        var gallery = element('a', chinese ? (ladder ? '查看作业' : '查看作品') : (ladder ? 'View answers' : 'View drawings'), 'small-button is-primary');
-        gallery.href = (ladder ? '/teaching-tools/sentence-ladder' : '/teaching-tools/pixel-art') + '?gallery=' + encodeURIComponent(item.id);
+        var typing = item.type === 'chinese-typing-exam';
+        var gallery = element('a', chinese ? (typing ? '查看成绩' : ladder ? '查看作业' : '查看作品') : (typing ? 'View scores' : ladder ? 'View answers' : 'View drawings'), 'small-button is-primary');
+        gallery.href = typing ? '/teaching-tools/chinese-typing?results=' + encodeURIComponent(item.id) : (ladder ? '/teaching-tools/sentence-ladder' : '/teaching-tools/pixel-art') + '?gallery=' + encodeURIComponent(item.id);
         actions.appendChild(gallery);
       }
       if (item.kind === 'game' && item.inAccount && item.canRelink) actions.appendChild(shareLink(item));

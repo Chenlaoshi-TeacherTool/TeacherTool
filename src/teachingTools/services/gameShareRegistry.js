@@ -25,5 +25,7 @@ register(require('./games/pixelArtGame'));
 register(require('./games/sentenceLadderGame'));
 register(require('./games/boardGamesGame'));
 register(require('./games/escapePathGame'));
+register(require('./games/chineseTypingGame').practice);
+register(require('./games/chineseTypingGame').exam);
 
 module.exports = { register: register, get: get };
