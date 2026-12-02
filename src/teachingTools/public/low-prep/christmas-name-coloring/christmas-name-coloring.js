@@ -20,12 +20,16 @@
   var META = {
     lights: { zh: '彩灯', en: 'Lights', roles: ['m', 's'] },
     gift: { zh: '礼物盒', en: 'Gifts', roles: ['m', 'm', 'g', 'g', 'g', 'g'] },
-    snow: { zh: '雪花', en: 'Snowflakes', roles: ['m'], palette: ['#a8d8f5', '#c7e3fb', '#b9e6e0', '#d7cdf5'] },
     candy: { zh: '糖果', en: 'Candy', roles: ['m', 'm', 'm'] },
     orn: { zh: '圣诞球', en: 'Ornaments', roles: ['g', 'g', 'm'] },
     stock: { zh: '圣诞袜', en: 'Stockings', roles: ['m', 'w'], palette: ['#f4877f', '#7fcf94'] },
     bell: { zh: '铃铛', en: 'Bells', roles: ['g', 'm', 'g', 'g'], palette: ['#ffd75e', '#f4877f', '#7fcf94', '#ffd75e', '#86b7f2'] },
-    mitten: { zh: '手套', en: 'Mittens', roles: ['w', 'm', 'm'], fillOpen: true }
+    mitten: { zh: '手套', en: 'Mittens', roles: ['w', 'm', 'm'], fillOpen: true },
+    // name wreaths: pictures all round, outlined name on a wide banner, no sentences in the shapes
+    mix: { zh: '圣诞大集合', en: 'Christmas Mix', wreath: true },
+    snow: { zh: '雪花花环', en: 'Snowflake Wreath', wreath: true, palette: ['#a8d8f5', '#c7e3fb', '#b9e6e0', '#d7cdf5', '#86b7f2'] },
+    sweet: { zh: '甜蜜圣诞', en: 'Sweet Christmas', wreath: true },
+    winter: { zh: '冬日雪人', en: 'Winter Friends', wreath: true }
   };
   var PALETTE = ['#f4877f', '#7fcf94', '#ffd75e', '#86b7f2', '#f7a8c8', '#b79cf0'];
   var ROLE_FILL = { g: '#f9c74f', s: '#cfd8de', w: '#ffffff' };
@@ -35,9 +39,9 @@
     cute: "'ZCOOL KuaiLe'," + FONT_STACK_TAIL,
     plain: FONT_STACK_TAIL
   };
-  var BANNER_CY = 410; // centre of the banner in every template
   var PY_FAMILY = "Andika,'Noto Sans',sans-serif"; // single-storey ɑ, like the rest of the site's pinyin
-  var NAME_MAX_WITH_PY = 62; // name size cap when pinyin also has to fit on the banner
+  // name size cap when pinyin also has to fit on the banner (the wreath banner is taller)
+  var NAME_MAX_WITH_PY = 62, WREATH_MAX_WITH_PY = 74;
 
   var DEFAULT_PATTERN = { zh: '我是…', en: 'I am…' };
 
@@ -384,6 +388,7 @@
   }
 
   function applyPatterns(svg, id, parts, patterns) {
+    if (!parts.pairs.length) return; // name wreaths have no sentences in the shapes
     var isDefault = isDefaultPatterns(patterns);
     if (isDefault && !state.pinyin) return; // leave the original text exactly as designed
     var geo = shapeGeometry(id);
@@ -430,15 +435,20 @@
   }
 
   /* ---------- name fitting ---------- */
-  function fitName(nameEl, entry, fontKey) {
+  function fitName(nameEl, entry, fontKey, id) {
     var name = entry.name;
     var family = NAME_FONTS[fontKey];
     var maxW = parseFloat(nameEl.getAttribute('data-max-width'));
     var maxSize = parseFloat(nameEl.getAttribute('data-max-size'));
+    // banner centre, from the template's own full-size position (446 → 410, 456 → 418)
+    var cy = parseFloat(nameEl.getAttribute('y')) - maxSize * 0.36;
+    // wreath templates draw the name twice: a thick dark outline underneath, the white letters on top
+    var outline = nameEl.previousElementSibling;
+    if (!(outline && outline.tagName.toLowerCase() === 'text' && outline.getAttribute('fill') === 'none')) outline = null;
     var syls = state.pinyin ? charSyllables(name, entry.py) : null;
-    if (syls) maxSize = Math.min(maxSize, NAME_MAX_WITH_PY);
+    if (syls) maxSize = Math.min(maxSize, META[id] && META[id].wreath ? WREATH_MAX_WITH_PY : NAME_MAX_WITH_PY);
     var spacing = parseFloat(nameEl.getAttribute('letter-spacing')) || 0;
-    var stroke = parseFloat(nameEl.getAttribute('stroke-width')) || 0;
+    var stroke = Math.max(parseFloat(nameEl.getAttribute('stroke-width')) || 0, outline ? parseFloat(outline.getAttribute('stroke-width')) || 0 : 0);
     var n = Array.from(name).length;
     function width(size) { return textWidth(name, 900, size, family) + spacing * n + stroke; }
     var size = maxSize;
@@ -455,25 +465,39 @@
     nameEl.setAttribute('font-size', String(size));
     // no font hinting: the name keeps the same width in the small preview, in print and in the PNG
     nameEl.setAttribute('text-rendering', 'geometricPrecision');
-    // canvas and SVG (and screen vs print scale) can differ by a unit or two: check the real width, with 3 units of slack
+    // canvas and SVG (and screen vs print scale) can differ by a unit or two: check the real width (plus the outline)
     try {
       var guard = 0;
-      while (size > 4 && nameEl.getBBox().width > maxW - 3 && guard++ < 40) {
+      while (size > 4 && nameEl.getBBox().width + Math.max(3, stroke) > maxW && guard++ < 40) {
         size -= 0.5;
         nameEl.setAttribute('font-size', String(size));
       }
     } catch (e) { /* not rendered: keep the canvas estimate */ }
+    var fullSize = parseFloat(nameEl.getAttribute('data-max-size'));
+    var nameStroke0 = parseFloat(nameEl.getAttribute('stroke-width')) || 0;
+    var outlineStroke0 = outline ? parseFloat(outline.getAttribute('stroke-width')) || 0 : 0;
+    function syncOutline() {
+      if (!outline) return;
+      outline.textContent = name;
+      ['font-family', 'font-size', 'y', 'text-rendering'].forEach(function (a) { outline.setAttribute(a, nameEl.getAttribute(a)); });
+      // a smaller name gets a proportionally thinner outline, so busy characters (娜, 赢…) don't fill in
+      var k = Math.min(1, parseFloat(nameEl.getAttribute('font-size')) / fullSize);
+      outline.setAttribute('stroke-width', (outlineStroke0 * k).toFixed(2));
+      nameEl.setAttribute('stroke-width', (nameStroke0 * k).toFixed(2));
+    }
     if (!syls) {
-      // keep a smaller name vertically centred on the banner (at full size this is the template's own y=446)
-      nameEl.setAttribute('y', (BANNER_CY + size * 0.36).toFixed(1));
+      // keep a smaller name vertically centred on the banner (at full size this is the template's own y)
+      nameEl.setAttribute('y', (cy + size * 0.36).toFixed(1));
+      syncOutline();
       return size;
     }
     // pinyin row + name, centred together on the banner
     var pySize = Math.min(19, Math.max(8, size * 0.3));
     for (var tries = 0; tries < 12; tries++) {
       var total = pySize * 0.85 + size * 0.12 + size;
-      var top = BANNER_CY - total / 2;
+      var top = cy - total / 2;
       nameEl.setAttribute('y', (top + pySize * 0.85 + size * 0.12 + size * 0.88).toFixed(1));
+      syncOutline();
       var placed = placeRuby(nameEl, syls, 0, top + pySize * 0.8, pySize, 700, '#222');
       if (!placed.length) break;
       var left = Math.min.apply(null, placed.map(function (q) { return q.left; }));
@@ -489,6 +513,7 @@
   function applyColor(svg, id) {
     var meta = META[id];
     var palette = meta.palette || PALETTE;
+    if (meta.wreath) { applyWreathColor(svg, palette); return; }
     var groups = Array.prototype.slice.call(svg.children).filter(function (c) { return c.tagName.toLowerCase() === 'g'; });
     groups.forEach(function (g, gi) {
       var main = palette[gi % palette.length];
@@ -507,6 +532,26 @@
     var name = svg.querySelector('#student-name');
     name.setAttribute('fill', '#e53935');
     name.setAttribute('paint-order', 'stroke'); // outline under the fill so the red stays visible
+  }
+
+  // Wreaths mix many different pictures, so colour them by position: each picture's shapes take
+  // turns through the palette, the wreath ring turns green and the name red.
+  function applyWreathColor(svg, palette) {
+    var groups = Array.prototype.slice.call(svg.children).filter(function (c) { return c.tagName.toLowerCase() === 'g'; });
+    groups.forEach(function (g, gi) {
+      Array.prototype.forEach.call(g.querySelectorAll('*'), function (s, si) {
+        if (s.getAttribute('fill') === '#fff') s.setAttribute('fill', palette[(gi * 2 + si) % palette.length]);
+      });
+    });
+    Array.prototype.slice.call(svg.children).forEach(function (c) {
+      var tag = c.tagName.toLowerCase();
+      if (tag === 'polygon' && c.getAttribute('fill') === '#fff') c.setAttribute('fill', '#ffd34d'); // little stars
+      if (tag === 'path' && c.getAttribute('fill') === '#fff') c.setAttribute('fill', '#fff6dc'); // banner
+      if (tag === 'circle' && c.getAttribute('stroke') === '#fff') c.setAttribute('stroke', '#7fcf94'); // wreath ring
+    });
+    var name = svg.querySelector('#student-name');
+    name.setAttribute('fill', '#e53935');
+    name.setAttribute('stroke', '#e53935');
   }
 
   /* ---------- building pages ---------- */
@@ -530,7 +575,7 @@
     var parts = textParts(svg);
     if (!fitHost) fitHost = makeHost();
     fitHost.appendChild(svg); // rendered (but invisible) so the name width can be checked
-    fitName(parts.name, entry, state.font);
+    fitName(parts.name, entry, state.font, id);
     applyPatterns(svg, id, parts, patterns);
     if (state.color) applyColor(svg, id);
     svg.setAttribute('role', 'img');
