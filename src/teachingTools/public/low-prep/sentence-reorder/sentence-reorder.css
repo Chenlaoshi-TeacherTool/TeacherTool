@@ -126,17 +126,21 @@ label { display: block; color: var(--chalk); font-size: .85rem; font-weight: 750
 .reorder-preview-panel:fullscreen .reorder-stage,
 .reorder-preview-panel.is-pseudo-fullscreen .reorder-stage {
   min-height: 0;
+  overflow: auto;
   border: 1px solid rgba(255,255,255,.18);
   background: rgba(8, 38, 31, .42);
 }
 .reorder-preview-panel:fullscreen .reorder-track,
 .reorder-preview-panel.is-pseudo-fullscreen .reorder-track {
   justify-content: center;
+  margin-block: auto;
 }
 .reorder-preview-panel:fullscreen .word-chip,
 .reorder-preview-panel.is-pseudo-fullscreen .word-chip {
-  padding: 20px 28px;
-  font-size: 1.6rem;
+  font-size: clamp(1.5rem, 8vmin, 10rem);
+  padding: .3em .45em;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .reorder-preview-panel:fullscreen .reorder-feedback,
 .reorder-preview-panel.is-pseudo-fullscreen .reorder-feedback {
@@ -340,8 +344,6 @@ label { display: block; color: var(--chalk); font-size: .85rem; font-weight: 750
   .reorder-header { padding: 22px 18px 26px; }
   .reorder-preview-panel:fullscreen,
   .reorder-preview-panel.is-pseudo-fullscreen { padding: 14px; }
-  .reorder-preview-panel:fullscreen .word-chip,
-  .reorder-preview-panel.is-pseudo-fullscreen .word-chip { padding: 15px 20px; font-size: 1.25rem; }
   .reorder-preview-panel:fullscreen .reorder-stage-controls,
   .reorder-preview-panel.is-pseudo-fullscreen .reorder-stage-controls { gap: 8px; }
   .reorder-preview-panel:fullscreen .reorder-nav-controls,

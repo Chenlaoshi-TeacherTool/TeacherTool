@@ -1,0 +1,15 @@
+@font-face {
+  font-family: 'Reorder Kai';
+  src: local('KaiTi'), local('Kaiti SC'), url('/fonts/LXGWWenKai-Regular.ttf') format('truetype');
+  font-display: swap;
+  unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FF00-FFEF, U+20000-323AF;
+}
+
+#sentence-input, .word-chip, .reorder-student-chip {
+  font-family: 'Reorder Kai', sans-serif;
+}
+
+.word-chip ruby, .reorder-student-chip ruby {
+  ruby-align: center;
+  ruby-overhang: none;
+}

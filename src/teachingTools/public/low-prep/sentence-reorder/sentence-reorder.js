@@ -91,10 +91,16 @@
   }
 
   function updateSetupStatus() {
-    var count = parseSentences(sentenceInput.value).length;
+    var parsed = parseSentences(sentenceInput.value);
+    var count = parsed.invalidLines.length ? 0 : parsed.sentences.length;
     if (templateButton) templateButton.disabled = !count || !window.TeacherGameTemplate;
     if (shareButton) shareButton.disabled = !count || !window.TeacherGameShare;
-    if (!count) {
+    if (parsed.invalidLines.length) {
+      var lines = parsed.invalidLines.join(', ');
+      setupStatus.textContent = document.documentElement.lang.startsWith('zh')
+        ? '请在第 ' + lines + ' 行用空格分开至少两个词或短语，例如「今天 天气 很好」。'
+        : 'Separate at least two words or phrases with spaces on line(s) ' + lines + '. Example: 今天 天气 很好';
+    } else if (!count) {
       setupStatus.textContent = 'Enter at least one sentence to begin.';
     } else {
       setupStatus.textContent = count + ' sentence' + (count === 1 ? '' : 's') + ' ready to generate.';
@@ -108,8 +114,9 @@
   }
 
   function buildSharePayload() {
-    var sentences = parseSentences(sentenceInput.value);
-    if (!sentences.length) throw new Error('Enter at least one sentence to share.');
+    var parsed = parseSentences(sentenceInput.value);
+    var sentences = parsed.sentences;
+    if (parsed.invalidLines.length || !sentences.length) throw new Error('Enter at least one sentence to share.');
     return {
       title: 'Sentence Reorder',
       relaxed: relaxedCheckbox.checked,
@@ -121,13 +128,15 @@
   }
 
   function parseSentences(raw) {
-    return raw.split('\n')
-      .map(function (line) { return line.trim(); })
-      .filter(function (line) { return line.length > 0; })
-      .map(function (line) {
-        return { words: line.split(/\s+/).filter(function (w) { return w.length > 0; }) };
-      })
-      .filter(function (s) { return s.words.length > 1; });
+    var sentences = [];
+    var invalidLines = [];
+    raw.split('\n').forEach(function (line, index) {
+      if (!line.trim()) return;
+      var words = line.trim().split(/\s+/);
+      if (words.length < 2) invalidLines.push(index + 1);
+      else sentences.push({ words: words });
+    });
+    return { sentences: sentences, invalidLines: invalidLines };
   }
 
   function shuffle(array) {
@@ -149,8 +158,9 @@
   }
 
   generateButton.addEventListener('click', function () {
-    var sentences = parseSentences(sentenceInput.value);
-    if (!sentences.length) {
+    var parsed = parseSentences(sentenceInput.value);
+    var sentences = parsed.sentences;
+    if (parsed.invalidLines.length || !sentences.length) {
       updateSetupStatus();
       return;
     }
@@ -165,7 +175,7 @@
         setupStatus.textContent = 'Sharing is not available yet. Please refresh the page.';
         return;
       }
-      if (!parseSentences(sentenceInput.value).length) {
+      if (!parseSentences(sentenceInput.value).sentences.length) {
         updateSetupStatus();
         return;
       }
