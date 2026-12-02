@@ -26,6 +26,7 @@
 .xn-textarea:focus { outline: 2px solid #9cc3a6; border-color: #2f7d4a; }
 .xn-names { min-height: 190px; }
 .xn-check { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0 2px; font-weight: 500; cursor: pointer; }
+.xn-textarea:disabled, .xn-chip:disabled { opacity: .45; cursor: not-allowed; }
 .xn-check input { flex: none; width: 17px; height: 17px; margin-top: 3px; accent-color: #2f7d4a; }
 
 .xn-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

@@ -56,6 +56,7 @@
     reroll: document.getElementById('xnReroll'),
     color: document.getElementById('xnColor'),
     pinyin: document.getElementById('xnPinyin'),
+    blank: document.getElementById('xnBlank'),
     pyTip: document.getElementById('xnPyTip'),
     pages: document.getElementById('xnPages'),
     empty: document.getElementById('xnEmpty'),
@@ -74,6 +75,7 @@
     view: 'single',
     color: false,
     pinyin: false,
+    blank: false,
     current: 0,
     shuffle: []
   };
@@ -92,13 +94,14 @@
       if (s.view === 'all' || s.view === 'single') state.view = s.view;
       state.color = !!s.color;
       state.pinyin = !!s.pinyin;
+      state.blank = !!s.blank;
     } catch (e) { /* ignore */ }
   }
   function save() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
         names: els.names.value, patterns: els.patterns.value, assign: state.assign,
-        tpl: state.tpl, font: state.font, view: state.view, color: state.color, pinyin: state.pinyin
+        tpl: state.tpl, font: state.font, view: state.view, color: state.color, pinyin: state.pinyin, blank: state.blank
       }));
     } catch (e) { /* ignore */ }
   }
@@ -166,7 +169,7 @@
   }
 
   // For every shape in a template: how wide the inside is along horizontal lines
-  // around the pattern text (sampled every 1 unit from -16 to +20 of the zh baseline).
+  // around the pattern text (sampled every 1 unit from -70 to +40 of the zh baseline).
   var geometry = {};
   var measureHost = null, fitHost = null;
   function makeHost() {
@@ -176,7 +179,7 @@
     document.body.appendChild(host);
     return host;
   }
-  var DY_MIN = -16, DY_MAX = 20;
+  var DY_MIN = -70, DY_MAX = 40; // tall enough to reach the top of every shape
   function shapeGeometry(id) {
     if (geometry[id]) return geometry[id];
     if (!measureHost) measureHost = makeHost();
@@ -189,11 +192,30 @@
     var result = parts.pairs.map(function (pair) {
       var g = groupFor(pair.zh);
       var shapes = g ? filledShapes(g) : [];
+      // decorative lines drawn on the shape (bell highlights etc.): keep text a few units off them
+      var lines = g ? Array.prototype.slice.call(g.children).filter(function (c) {
+        var open = c.tagName.toLowerCase() === 'path' && !/z\s*$/i.test(c.getAttribute('d') || '');
+        return (open || c.getAttribute('fill') === 'none') && c.getAttribute('stroke') && c.isPointInStroke;
+      }) : [];
+      lines.forEach(function (l) { l.setAttribute('stroke-width', String((parseFloat(l.getAttribute('stroke-width')) || 1) + 7)); });
+      // only the main body (the biggest filled shape): bulb screws, stocking cuffs and bows are too small to write on
+      if (shapes.length > 1) {
+        var area = function (sh) { try { var bb = sh.getBBox(); return bb.width * bb.height; } catch (e) { return 0; } };
+        shapes = [shapes.reduce(function (best, sh) { return area(sh) > area(best) ? sh : best; })];
+      }
       var x = parseFloat(pair.zh.getAttribute('x'));
       var y = parseFloat(pair.zh.getAttribute('y'));
       var textM = pair.zh.getCTM();
       var inv = shapes.map(function (s) { return s.getCTM().inverse().multiply(textM); });
+      var lineInv = lines.map(function (l) { return l.getCTM().inverse().multiply(textM); });
+      function onLine(px, py) {
+        for (var j = 0; j < lines.length; j++) {
+          try { if (lines[j].isPointInStroke(new DOMPoint(px, py).matrixTransform(lineInv[j]))) return true; } catch (e) { /* skip */ }
+        }
+        return false;
+      }
       function inside(px, py) {
+        if (lines.length && onLine(px, py)) return false;
         for (var i = 0; i < shapes.length; i++) {
           var p = new DOMPoint(px, py).matrixTransform(inv[i]);
           try { if (shapes[i].isPointInFill(p)) return true; } catch (e) { /* old browsers */ return true; }
@@ -331,7 +353,77 @@
     var cut = Math.ceil(chars.length / 2);
     return [chars.slice(0, cut).join(''), chars.slice(cut).join('')];
   }
+  // The sentence starter sits small at the top of each shape, so the rest is free for writing.
+  // Tries "我想… I want…" on one line, then Chinese over English; centred layout is the last resort.
   function layoutPattern(geo, zh, en, withPy) {
+    // start where the shape has opened up (skips narrow necks such as the bulb's, when the shape points down)
+    var widest = 0, first = null;
+    for (var d0 = DY_MIN; d0 <= DY_MAX; d0++) widest = Math.max(widest, geo.widths[d0] || 0);
+    for (var d = DY_MIN; d <= DY_MAX; d++) if (geo.widths[d] >= widest * 0.45) { first = d; break; }
+    if (first !== null && zh) {
+      var zhW = function (str, size) { return textWidth(str, 700, size, FONT_STACK_TAIL); };
+      var enW = function (str, size) { return textWidth(str, 400, size, FONT_STACK_TAIL); };
+      var syls = withPy ? charSyllables(zh) : null;
+      var shapeTop = geo.y + first + 2.5;
+      var lastStart = geo.y - 4; // never lower than about where the old text began
+      for (var size = 7.5; size >= 5.5; size -= 0.25) {
+        var pyS = Math.max(3.5, Math.round(size * 0.55 * 4) / 4);
+        var pyRow = syls ? pyS * 0.95 + size * 0.08 : 0;
+        var enSize = Math.round(size * 0.8 * 4) / 4;
+        var gap = size * 0.5;
+        var wz = zhW(zh, size), we = en ? enW(en, enSize) : 0;
+        var pw = syls ? pyWidth(syls, pyS) : 0;
+        for (var t = shapeTop; t <= lastStart; t += 1) {
+          var b = t + pyRow + size * 0.92, pb = t + pyS * 0.8;
+          if (syls && pw > usableWidth(geo, pb - pyS * 0.9, pb + pyS * 0.25)) continue;
+          var room = usableWidth(geo, b - size * 0.88, b + size * 0.12);
+          // one line: 我想… I want…
+          var total = wz + (en ? gap + we : 0);
+          if (total <= room) {
+            var left = geo.x - total / 2;
+            return { top: true, size: size, lines: [zh], baselines: [b], zhX: left + wz / 2,
+              en: en ? { size: enSize, y: b, x: left + wz + gap + we / 2 } : null,
+              syls: [syls], pyBaselines: [pb], pySize: pyS };
+          }
+          // two lines: Chinese, then English underneath
+          if (en && wz <= room) {
+            var eb = b + enSize * 1.2;
+            if (we <= usableWidth(geo, eb - enSize * 0.75, eb + enSize * 0.22)) {
+              return { top: true, size: size, lines: [zh], baselines: [b], zhX: geo.x,
+                en: { size: enSize, y: eb, x: geo.x }, syls: [syls], pyBaselines: [pb], pySize: pyS };
+            }
+          }
+        }
+      }
+      // a long starter: Chinese on two lines, English underneath, still at the top
+      if (Array.from(zh).length >= 4) {
+        var two = splitTwo(zh);
+        var twoSyls = two.map(function (l) { return withPy ? charSyllables(l) : null; });
+        for (var s2 = 7; s2 >= 5.5; s2 -= 0.25) {
+          var pyS2 = Math.max(3.5, Math.round(s2 * 0.55 * 4) / 4);
+          var pyRow2 = withPy ? pyS2 * 0.95 + s2 * 0.08 : 0;
+          var lh2 = s2 * 1.12 + pyRow2;
+          var en2 = Math.round(s2 * 0.8 * 4) / 4;
+          for (var t2 = shapeTop; t2 <= lastStart; t2 += 1) {
+            var ok = true, bl = [], pbl = [];
+            for (var li = 0; li < 2 && ok; li++) {
+              var b2 = t2 + lh2 * li + pyRow2 + s2 * 0.92, pb2 = t2 + lh2 * li + pyS2 * 0.8;
+              if (zhW(two[li], s2) > usableWidth(geo, b2 - s2 * 0.88, b2 + s2 * 0.12)) ok = false;
+              if (twoSyls[li] && pyWidth(twoSyls[li], pyS2) > usableWidth(geo, pb2 - pyS2 * 0.9, pb2 + pyS2 * 0.25)) ok = false;
+              bl.push(b2); pbl.push(pb2);
+            }
+            var eb2 = bl[1] + en2 * 1.2;
+            if (ok && en && enW(en, en2) > usableWidth(geo, eb2 - en2 * 0.75, eb2 + en2 * 0.22)) ok = false;
+            if (ok) return { top: true, size: s2, lines: two, baselines: bl, zhX: geo.x,
+              en: en ? { size: en2, y: eb2, x: geo.x } : null, syls: twoSyls, pyBaselines: pbl, pySize: pyS2 };
+          }
+        }
+      }
+      if (withPy) { var noPy = layoutPattern(geo, zh, en, false); if (noPy.top) return noPy; }
+    }
+    return layoutCentered(geo, zh, en, withPy);
+  }
+  function layoutCentered(geo, zh, en, withPy) {
     var c = geo.y + 1.5; // vertical centre of the original 我是… / I am… block
     var zhW = function (s, size) { return textWidth(s, 700, size, FONT_STACK_TAIL); };
     var enW = function (s, size) { return textWidth(s, 400, size, FONT_STACK_TAIL); };
@@ -369,7 +461,7 @@
     for (s = 9.5; s >= 8; s -= 0.25) if ((r = attempt(s, 1))) return r;
     if (zh && Array.from(zh).length >= 4) for (s = 9.5; s >= 6.5; s -= 0.25) if ((r = attempt(s, 2))) return r;
     for (s = 7.75; s >= 5; s -= 0.25) if ((r = attempt(s, 1))) return r;
-    if (withPy && (r = layoutPattern(geo, zh, en, false))) return r; // no room for pinyin in this shape: leave it out
+    if (withPy && (r = layoutCentered(geo, zh, en, false))) return r; // no room for pinyin in this shape: leave it out
     return attempt(5, Array.from(zh).length >= 4 ? 2 : 1) || { size: 5, lines: [zh], baselines: [c + 2], en: en ? { size: 4, y: c + 8 } : null, syls: [] };
   }
 
@@ -392,8 +484,13 @@
 
   function applyPatterns(svg, id, parts, patterns) {
     if (!parts.pairs.length) return; // name wreaths have no sentences in the shapes
+    if (state.blank) { // empty shapes: students write whatever the teacher asks
+      parts.pairs.forEach(function (pair) { pair.zh.textContent = ''; if (pair.en) pair.en.textContent = ''; });
+      parts.title.textContent = (parts.title.textContent.split(' · ')[0] || '').trim();
+      parts.sub.textContent = (parts.sub.textContent.split(' · ')[0] || '').trim();
+      return;
+    }
     var isDefault = isDefaultPatterns(patterns);
-    if (isDefault && !state.pinyin) return; // leave the original text exactly as designed
     var geo = shapeGeometry(id);
     var cache = {};
     parts.pairs.forEach(function (pair, i) {
@@ -402,6 +499,7 @@
       var key = i + '|' + p.zh + '|' + p.en;
       var lay = cache[key] || (cache[key] = layoutPattern(g, p.zh, p.en, state.pinyin));
       pair.zh.setAttribute('font-size', String(lay.size));
+      pair.zh.setAttribute('x', (lay.zhX != null ? lay.zhX : g.x).toFixed(1));
       setLines(pair.zh, g.x, lay.lines.length ? lay.lines : [''], lay.baselines.length ? lay.baselines : [g.y]);
       var from = 0;
       (lay.syls || []).forEach(function (syl, li) {
@@ -417,6 +515,7 @@
           pair.en.textContent = p.en;
           pair.en.setAttribute('font-size', String(lay.en.size));
           pair.en.setAttribute('y', lay.en.y.toFixed(1));
+          pair.en.setAttribute('x', (lay.en.x != null ? lay.en.x : g.x).toFixed(1));
         } else {
           pair.en.textContent = '';
         }
@@ -841,6 +940,15 @@
     els.pyTip.hidden = !state.pinyin;
     scheduleRender(0);
   });
+  function syncBlank() {
+    els.patterns.disabled = state.blank;
+    document.querySelectorAll('.xn-chip').forEach(function (c) { c.disabled = state.blank; });
+  }
+  els.blank.addEventListener('change', function () {
+    state.blank = els.blank.checked;
+    syncBlank();
+    scheduleRender(0);
+  });
   els.prev.addEventListener('click', function () { go(-1); });
   els.next.addEventListener('click', function () { go(1); });
   document.addEventListener('keydown', function (e) {
@@ -875,6 +983,8 @@
   if (!els.patterns.value.trim()) els.patterns.value = DEFAULT_PATTERN.zh + ' | ' + DEFAULT_PATTERN.en;
   els.color.checked = state.color;
   els.pinyin.checked = state.pinyin;
+  els.blank.checked = state.blank;
+  syncBlank();
   els.pyTip.hidden = !state.pinyin;
   buildTiles();
   syncSeg('assign', state.assign);

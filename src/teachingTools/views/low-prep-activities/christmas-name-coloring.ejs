@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Noto+Sans+SC:wght@400;700;900&family=ZCOOL+KuaiLe&family=LXGW+WenKai+TC:wght@700&display=swap">
   <link rel="stylesheet" href="/stylesheets/site-theme.css">
-  <link rel="stylesheet" href="/low-prep/christmas-name-coloring/christmas-name-coloring.css?v=3">
+  <link rel="stylesheet" href="/low-prep/christmas-name-coloring/christmas-name-coloring.css?v=4">
   <style>@page { size: letter portrait; margin: 0; }</style>
 </head>
 <body class="xn-page">
@@ -38,6 +38,7 @@
         <p class="xn-note"><%= L('This goes in every shape. One per line; write the English after a | (optional). Several lines take turns around the ring. Short patterns leave the most room to write.', '写在每个图案里。每行一个句型，英文写在 | 后面（可以不写）。写几行就在圆环上轮流出现。句型越短，学生写字的地方越大。') %></p>
         <textarea id="xnPatterns" class="xn-textarea" rows="4" spellcheck="false" placeholder="我是… | I am…"></textarea>
         <p class="xn-note"><%= L('The four wreath designs (Christmas Mix, Snowflake Wreath, Sweet Christmas, Winter Friends) have pictures only, so they show just the name.', '花环款（圣诞大集合、雪花花环、甜蜜圣诞、冬日雪人）图案里没有句子，只放名字。') %></p>
+        <label class="xn-check"><input type="checkbox" id="xnBlank"> <%= L('Leave the shapes blank (no sentence)', '图案里留空，不放句子') %></label>
         <div class="xn-chips" aria-label="<%= L('Examples', '例子') %>">
           <button type="button" class="xn-chip" data-pattern="我是… | I am…"><%= L('I am…', '我是…') %></button>
           <button type="button" class="xn-chip" data-pattern="我会… | I can…"><%= L('I can…', '我会…') %></button>
@@ -99,7 +100,7 @@
   <script>window.XN_LANG = <%- JSON.stringify(zh ? 'zh' : 'en') %>;</script>
   <script src="/shared/wordlist-core.js?v=zh-3"></script>
   <script src="/low-prep/christmas-name-coloring/templates.js?v=2"></script>
-  <script src="/low-prep/christmas-name-coloring/christmas-name-coloring.js?v=9" defer></script>
+  <script src="/low-prep/christmas-name-coloring/christmas-name-coloring.js?v=15" defer></script>
   <script src="/javascripts/account-coming-soon.js"></script>
   <script src="/javascripts/milk-tea-footer.js"></script>
 </body>
