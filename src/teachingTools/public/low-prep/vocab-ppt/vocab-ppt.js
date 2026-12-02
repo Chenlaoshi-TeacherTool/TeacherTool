@@ -233,7 +233,7 @@
   function emojiReady() {
     var p = Promise.resolve();
     if (!window.ChenWordlist) p = p.then(function () { return loadScript('/shared/wordlist-core.js?v=zh-1'); });
-    if (!window.ChenEmoji) p = p.then(function () { return loadScript('/shared/emoji-core.js?v=family-1'); });
+    if (!window.ChenEmoji) p = p.then(function () { return loadScript('/shared/emoji-core.js?v=svg-png-1'); });
     return p.then(function () {
       return window.ChenWordlist && window.ChenWordlist.loadCedict ? window.ChenWordlist.loadCedict().catch(function () {}) : null;
     }).then(function () { return window.ChenEmoji.load(); });
@@ -298,7 +298,7 @@
       img.src = e.src;
     }).catch(function () {
       // Fall back to OpenMoji's small PNG rather than leaving the picture out.
-      return window.ChenEmoji.fetchPng(hex).then(function (data) { if (data) e.data = data; else e.promise = null; });
+      return window.ChenEmoji.fetchPng(hex, 480).then(function (data) { if (data) e.data = data; else e.promise = null; });
     });
     return e.promise;
   }

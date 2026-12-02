@@ -31,7 +31,6 @@
   var OPENMOJI_BASE = 'https://cdn.jsdelivr.net/npm/openmoji@' + OPENMOJI_VERSION;
   var OPENMOJI_DATA_URL = OPENMOJI_BASE + '/data/openmoji.json';
   var OPENMOJI_SVG_BASE = OPENMOJI_BASE + '/color/svg/';
-  var OPENMOJI_PNG_BASE = OPENMOJI_BASE + '/color/72x72/';
   var OPENMOJI_CREDIT = 'Emoji artwork by OpenMoji · CC BY-SA 4.0 · openmoji.org';
 
   // 命中所需的最低分（低于此值视为没匹配上）
@@ -397,23 +396,37 @@
     return OPENMOJI_SVG_BASE + encodeURIComponent(hexcode) + '.svg';
   }
 
-  function pngUrl(hexcode) {
-    return OPENMOJI_PNG_BASE + encodeURIComponent(hexcode) + '.png';
-  }
-
-  // 下载 PNG 字节（供 Word / 图片导出用），带内存缓存。失败返回 null。
-  function fetchPng(hexcode) {
+  // PNG 字节（供 Word / PPT / 图片导出用），带内存缓存。失败返回 null。
+  // OpenMoji 的 npm 包只有 SVG（72x72 / 618x618 的 PNG 文件夹在 CDN 上都是 404），
+  // 所以在浏览器里把 SVG 画到 canvas 上再导出 PNG。size 是边长（像素），默认 256，打印也清楚。
+  function fetchPng(hexcode, size) {
     if (!hexcode) return Promise.resolve(null);
-    if (!pngCache[hexcode]) {
-      pngCache[hexcode] = fetch(pngUrl(hexcode), { mode: 'cors', credentials: 'omit' })
-        .then(function (response) {
-          if (!response.ok) throw new Error('OpenMoji image returned ' + response.status);
-          return response.arrayBuffer();
-        })
-        .then(function (buffer) { return new Uint8Array(buffer); })
-        .catch(function () { return null; });
+    size = Math.max(16, Math.min(1024, Math.round(size || 256)));
+    var key = hexcode + '@' + size;
+    if (!pngCache[key]) {
+      pngCache[key] = new Promise(function (resolve, reject) {
+        if (!global.document) { reject(new Error('needs a browser')); return; }
+        var img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function () {
+          try {
+            var canvas = global.document.createElement('canvas');
+            canvas.width = canvas.height = size;
+            canvas.getContext('2d').drawImage(img, 0, 0, size, size);
+            canvas.toBlob(function (blob) {
+              if (!blob) { reject(new Error('PNG export failed')); return; }
+              blob.arrayBuffer().then(function (buffer) { resolve(new Uint8Array(buffer)); }, reject);
+            }, 'image/png');
+          } catch (error) { reject(error); }
+        };
+        img.onerror = function () { reject(new Error('OpenMoji SVG did not load')); };
+        img.src = svgUrl(hexcode);
+      }).catch(function () {
+        delete pngCache[key]; // let a later export try again (e.g. after the network comes back)
+        return null;
+      });
     }
-    return pngCache[hexcode];
+    return pngCache[key];
   }
 
   // ---------- 导出 ----------
@@ -430,7 +443,6 @@
     recall: recall,
     remember: remember,
     svgUrl: svgUrl,
-    pngUrl: pngUrl,
     fetchPng: fetchPng,
     // 低层工具，供复用 / 测试
     normalizeSearch: normalizeSearch,
