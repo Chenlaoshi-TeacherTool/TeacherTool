@@ -39,6 +39,7 @@
 .xn-seg button.is-on { background: #fbe6a6; font-weight: 700; }
 .xn-font-cute { font-family: 'ZCOOL KuaiLe', 'Noto Sans SC', sans-serif; font-size: 1.05rem; }
 .xn-font-plain { font-family: 'Noto Sans SC', sans-serif; font-weight: 900; }
+.xn-font-kai { font-family: 'LXGW WenKai TC', KaiTi, STKaiti, serif; font-weight: 700; font-size: 1.05rem; }
 
 .xn-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
 .xn-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 5px; border: 1px solid #d4ddcf; border-radius: 10px; background: #fff; color: #1f2d27; font: inherit; font-size: .8rem; cursor: pointer; }

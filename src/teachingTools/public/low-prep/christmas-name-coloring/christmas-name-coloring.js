@@ -37,8 +37,11 @@
   var FONT_STACK_TAIL = "'Noto Sans SC','Noto Sans CJK SC','PingFang SC','Microsoft YaHei',sans-serif";
   var NAME_FONTS = {
     cute: "'ZCOOL KuaiLe'," + FONT_STACK_TAIL,
-    plain: FONT_STACK_TAIL
+    plain: FONT_STACK_TAIL,
+    // LXGW WenKai TC on Google Fonts also covers simplified characters, so it works for both scripts
+    kai: "'LXGW WenKai TC',KaiTi,STKaiti," + FONT_STACK_TAIL
   };
+  var NAME_FONT_LOAD = { cute: "900 100px 'ZCOOL KuaiLe'", plain: "900 100px 'Noto Sans SC'", kai: "700 100px 'LXGW WenKai TC'" };
   var PY_FAMILY = "Andika,'Noto Sans',sans-serif"; // single-storey ɑ, like the rest of the site's pinyin
   // name size cap when pinyin also has to fit on the banner (the wreath banner is taller)
   var NAME_MAX_WITH_PY = 62, WREATH_MAX_WITH_PY = 74;
@@ -85,7 +88,7 @@
       if (typeof s.patterns === 'string') els.patterns.value = s.patterns;
       if (['one', 'random', 'rotate'].indexOf(s.assign) >= 0) state.assign = s.assign;
       if (IDS.indexOf(s.tpl) >= 0) state.tpl = s.tpl;
-      if (s.font === 'plain' || s.font === 'cute') state.font = s.font;
+      if (NAME_FONTS[s.font]) state.font = s.font;
       if (s.view === 'all' || s.view === 'single') state.view = s.view;
       state.color = !!s.color;
       state.pinyin = !!s.pinyin;
@@ -648,10 +651,9 @@
   function fontsFor(names, patterns) {
     var nameText = names.map(function (n) { return n.name; }).join('') || '名字';
     var patText = patterns.map(function (p) { return p.zh + p.en; }).join('') + '圣诞彩灯礼物盒雪花糖果球袜铃铛手套我是中间写上你的名字在每个图案里把句子完整涂颜色剪下来贴窗户';
-    var family = state.font === 'cute' ? "'ZCOOL KuaiLe'" : "'Noto Sans SC'";
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
     return Promise.all([
-      document.fonts.load('900 100px ' + family, nameText),
+      document.fonts.load(NAME_FONT_LOAD[state.font] || NAME_FONT_LOAD.cute, nameText),
       document.fonts.load('700 10px \'Noto Sans SC\'', patText),
       document.fonts.load('400 10px \'Noto Sans SC\'', patText),
       document.fonts.load('900 26px \'Noto Sans SC\'', patText),
@@ -693,7 +695,7 @@
     });
     var text = Object.keys(chars).sort().join('');
     var url = 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900' +
-      (state.font === 'cute' ? '&family=ZCOOL+KuaiLe' : '') + (state.pinyin ? '&family=Andika:wght@400;700' : '') + '&text=' + encodeURIComponent(text);
+      (state.font === 'cute' ? '&family=ZCOOL+KuaiLe' : '') + (state.font === 'kai' ? '&family=LXGW+WenKai+TC:wght@700' : '') + (state.pinyin ? '&family=Andika:wght@400;700' : '') + '&text=' + encodeURIComponent(text);
     if (fontCssCache[url]) return fontCssCache[url];
     fontCssCache[url] = fetch(url).then(function (r) {
       if (!r.ok) throw new Error('font css');
