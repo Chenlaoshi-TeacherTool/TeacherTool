@@ -2,7 +2,7 @@
 <html lang="<%= lang %>"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <% var zh = lang === 'zh'; function copy(c,e) { return zh ? c : e; } %>
 <title>词汇扭蛋机 · Vocabulary Gacha - Chen Laoshi's Teaching Toolkit</title>
-<%- include('../partials/seo', { pageDescription: 'Play vocabulary gacha as a class or two teams. Import word lists and choose fixed or random points. 导入词汇，抽取扭蛋。' }) %>
+<%- include('../partials/seo', { pageDescription: 'A vocabulary review game for the projector: turn the gacha handle, a capsule opens to reveal a word, and the class reads, explains or uses it to earn points. Play as a whole class or two teams. 词汇扭蛋机：转动扭蛋开出一个词，读一读、说意思或造句得分；全班一起玩或两队对战，可导入自己的词表。' }) %>
 <link rel="stylesheet" href="/stylesheets/site-theme.css"><link rel="stylesheet" href="/shared/library-picker.css"><link rel="stylesheet" href="/teaching-tools/vocabulary-gacha/gacha.css"><link rel="stylesheet" href="/shared/game-sharing.css?v=template1">
 <script defer src="/shared/wordlist-core.js?v=zh-1"></script><script defer src="/shared/wordlist-handoff.js"></script><script defer src="/shared/library-picker.js"></script><script defer src="/shared/library-v2.js"></script><script defer src="/shared/library-store.js"></script><script defer src="/shared/game-template.js?v=4"></script><script defer src="/teaching-tools/vocabulary-gacha/gacha-core.js?v=template1"></script><script defer src="/teaching-tools/vocabulary-gacha/gacha.js?v=template2"></script></head>
 <body class="gacha-page"><main id="gacha">
