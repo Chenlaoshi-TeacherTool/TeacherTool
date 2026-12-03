@@ -118,6 +118,27 @@ async function listAll(status) {
   return result.recordset.map(function (row) { return fromRow(row, false); });
 }
 
+// Payloads for a few posts (the current card page), keyed by id. Used to build card previews.
+async function payloads(ids) {
+  ids = (ids || []).filter(function (id) { return /^[a-zA-Z0-9-]{1,16}$/.test(id); }).slice(0, 100);
+  var found = {};
+  if (!ids.length) return found;
+  if (!useSql()) {
+    (await readLocal()).posts.forEach(function (row) {
+      if (ids.includes(row.id)) found[row.id] = typeof row.payload === 'string' ? JSON.parse(row.payload) : row.payload;
+    });
+    return found;
+  }
+  var pool = await db.getPool();
+  var request = pool.request();
+  var names = ids.map(function (id, i) { request.input('id' + i, db.sql.VarChar(16), id); return '@id' + i; });
+  var result = await request.query('SELECT id, payload FROM dbo.community_posts WHERE id IN (' + names.join(', ') + ');');
+  result.recordset.forEach(function (row) {
+    try { found[row.id] = JSON.parse(row.payload); } catch (error) { /* skip a broken payload */ }
+  });
+  return found;
+}
+
 async function get(id) {
   if (!useSql()) return local.get(id);
   var pool = await db.getPool();
@@ -190,5 +211,5 @@ async function lastAuthorName(owner) {
   return result.recordset[0] ? result.recordset[0].author_name : '';
 }
 
-module.exports = { create: create, listAll: listAll, get: get, remove: remove, report: report, reports: reports,
+module.exports = { create: create, listAll: listAll, payloads: payloads, get: get, remove: remove, report: report, reports: reports,
   countUse: countUse, setStatus: setStatus, lastAuthorName: lastAuthorName };

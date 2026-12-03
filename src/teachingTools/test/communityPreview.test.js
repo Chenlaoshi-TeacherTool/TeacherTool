@@ -1,0 +1,40 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert');
+const preview = require('../services/communityPreview');
+
+test('word lists become word cards with pinyin filled in', () => {
+  const result = preview.build({ kind: 'wordlist' }, [{ zh: '熊猫', py: 'xióngmāo', en: 'panda' }, { zh: '小狗', py: '', en: 'puppy' }]);
+  assert.equal(result.style, 'cards');
+  assert.deepEqual(result.items[0], { zh: '熊猫', py: 'xióngmāo', en: 'panda' });
+  assert.equal(result.items[1].py, 'xiǎo gǒu');
+});
+
+test('printable templates read the main box in any column order', () => {
+  const bingo = preview.build({ kind: 'game', gameType: 'bingo-generator' }, { main: '#terms', fields: { '#terms': '猫 | māo | cat\n狗\n鸟' } });
+  assert.equal(bingo.style, 'grid');
+  assert.deepEqual(bingo.items.map((item) => item.zh), ['猫', '狗', '鸟']);
+  const tarsia = preview.build({ kind: 'game', gameType: 'tarsia-puzzle' }, { main: '#v', fields: { '#v': '苹果 | apple | píng guǒ' } });
+  assert.deepEqual(tarsia.items[0], { zh: '苹果', py: 'píng guǒ', en: 'apple' });
+  const stroke = preview.build({ kind: 'game', gameType: 'stroke-order-worksheet' }, { main: '#chars', fields: { '#chars': '山水火' } });
+  assert.equal(stroke.style, 'tiles');
+  assert.deepEqual(stroke.items.map((item) => item.zh), ['山', '水', '火']);
+  const message = preview.build({ kind: 'game', gameType: 'secret-message' }, { main: '#m', fields: { '#m': '祝你生日快乐' } });
+  assert.deepEqual(message.items.map((item) => item.zh), ['祝你生日快乐']);
+});
+
+test('other games are walked for Chinese words', () => {
+  const result = preview.build({ kind: 'game', gameType: 'sentence-reorder' }, { title: '标题不算', sentences: ['我喜欢吃苹果。', '今天天气很好。'] });
+  assert.equal(result.style, 'sheet');
+  assert.deepEqual(result.items.map((item) => item.zh), ['我喜欢吃苹果。', '今天天气很好。']);
+  const pairs = preview.build({ kind: 'game', gameType: 'measure-words' }, { items: [{ word: '苹果', measure: '个', pinyin: 'píngguǒ' }] });
+  assert.deepEqual(pairs.items[0], { zh: '苹果', py: 'píngguǒ', en: '' });
+});
+
+test('no preview for external posts, empty or odd payloads', () => {
+  assert.equal(preview.build({ kind: 'website' }, { url: 'https://x' }), null);
+  assert.equal(preview.build({ kind: 'game', gameType: 'dice-story' }, { title: 'x', cells: [[]] }), null);
+  assert.equal(preview.build({ kind: 'game', gameType: 'bingo-generator' }, null), null);
+  assert.equal(preview.build({ kind: 'wordlist' }, 'not a list'), null);
+});

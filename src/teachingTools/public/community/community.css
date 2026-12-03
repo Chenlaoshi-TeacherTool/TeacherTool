@@ -127,3 +127,29 @@
 .resource-disclosures { display: flex; flex-wrap: wrap; gap: 6px; }
 .resource-disclosure { display: inline-flex; padding: 4px 10px; border: 1px solid #bccbbb; border-radius: 8px; background: #eef3e9; color: #365b3e; font-size: .8rem; font-weight: 800; }
 .resource-disclosure.is-commercial { background: #fff0cc; color: #704718; border-color: #b58b46; }
+
+/* Card thumbnails (services/communityPreview.js): a mini picture of the activity built from its first words. */
+.cp { position: relative; height: 148px; margin: -6px -6px 12px; padding: 12px; overflow: hidden; border-radius: 12px; background: #f7f3e9; border: 1px solid var(--line); box-sizing: border-box; font-family: "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif; color: #2c3e36; }
+.cp::after { content: ""; position: absolute; inset: auto 0 0 0; height: 30px; background: linear-gradient(transparent, #f7f3e9); }
+.cp-py, .cp-en { display: block; font-family: "Andika", "Century Gothic", "Segoe UI", Arial, sans-serif; font-size: .62rem; line-height: 1.2; color: #6b7d74; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp b { display: block; font-weight: 400; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-label { position: absolute; z-index: 1; right: 8px; bottom: 7px; padding: 2px 9px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-family: system-ui, sans-serif; font-size: .7rem; font-weight: 800; color: var(--muted); white-space: nowrap; }
+
+.cp-grid { display: grid; grid-template-columns: repeat(var(--cols), 30px); gap: 0; width: max-content; margin: 0 auto; border: 2px solid #2f6f5e; background: #fff; }
+.cp-grid span { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid #cfe0d6; font-size: .9rem; overflow: hidden; white-space: nowrap; }
+
+.cp-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.cp-cards span { padding: 6px 4px; border-radius: 8px; background: #fff; border: 1px solid #dfe8e2; box-shadow: 0 2px 0 #e7e0cf; text-align: center; min-width: 0; }
+.cp-cards b { font-size: 1.05rem; }
+
+.cp-tiles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.cp-tiles span { min-width: 50px; text-align: center; }
+.cp-tiles b { height: 46px; padding: 0 3px; line-height: 46px; font-size: 1.6rem; background: #fff linear-gradient(#f0b8b0, #f0b8b0) center / 100% 1px no-repeat, linear-gradient(90deg, #f0b8b0, #f0b8b0) center / 1px 100% no-repeat; background-color: #fff; border: 1.5px solid #d15f4c; }
+
+.cp-lines { margin: 0; padding: 6px 10px 0 30px; background: #fff; border-radius: 6px; height: 100%; box-sizing: border-box; font-size: .9rem; }
+.cp-lines li { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #d9e2dc; min-width: 0; }
+.cp-lines li::marker { font-family: system-ui, sans-serif; font-size: .72rem; color: #6b7d74; }
+.cp-lines .cp-zh { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; }
+.cp-lines .cp-en { display: inline; flex-shrink: 1; }
+.cp-lines i { flex: 1; min-width: 20px; border-bottom: 1px solid #9fb4a9; }
+

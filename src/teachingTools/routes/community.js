@@ -9,6 +9,7 @@ var express = require('express');
 var crypto = require('crypto');
 var community = require('../services/community');
 var promotion = require('../services/teacherResourcePromotion');
+var previews = require('../services/communityPreview');
 
 var TEMPLATE_ID = /^template-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 var POSTS_PER_DAY = 20;
@@ -66,6 +67,30 @@ function create(options) {
   }
   function changed() { cache = { at: 0, posts: null }; }
 
+  // Card thumbnails: built once per post from its payload (posts don't change after publishing).
+  var previewCache = new Map();
+  async function attachPreviews(posts) {
+    var shown = posts.filter(function (post) { return !post.resource && (post.kind === 'wordlist' || post.kind === 'game'); });
+    var missing = shown.filter(function (post) { return !previewCache.has(post.id); }).map(function (post) { return post.id; });
+    if (missing.length) {
+      try {
+        var found = await repository.payloads(missing);
+        shown.forEach(function (post) {
+          if (!missing.includes(post.id)) return;
+          var preview = null;
+          try { preview = previews.build(post, found[post.id]); } catch (error) { preview = null; }
+          if (previewCache.size > 3000) previewCache.clear();
+          previewCache.set(post.id, preview);
+        });
+      } catch (error) {
+        console.error('community preview error:', error.message);
+      }
+    }
+    var map = {};
+    shown.forEach(function (post) { if (previewCache.get(post.id)) map[post.id] = previewCache.get(post.id); });
+    return map;
+  }
+
   function loginUrl(path) {
     if (!accountsOn()) return null;
     return '/.auth/login/' + loginProvider() + '?post_login_redirect_uri=' + encodeURIComponent(path);
@@ -109,7 +134,8 @@ function create(options) {
     if (mine) posts = posts.filter(function (post) { return post.ownerKey === me; });
     var result = community.search(posts.concat(resources).sort(function(a,b) { return (Number(Boolean(b.promoted)) - Number(Boolean(a.promoted))) || (Number(community.isClosed(a,now())) - Number(community.isClosed(b,now()))); }), req.query);
     result.unavailable = postsUnavailable;
-    res.render('community/index', Object.assign({ title: 'Teacher Community', result: result, teacherResources: result.posts.filter(function(post) { return post.resource; }).map(function(post) { return post.resource; }), resourcesUnavailable: resourcesUnavailable, myShares: mine, signedIn: Boolean(me) }, viewHelpers(res)));
+    var cardPreviews = await attachPreviews(result.posts);
+    res.render('community/index', Object.assign({ title: 'Teacher Community', result: result, cardPreviews: cardPreviews, teacherResources: result.posts.filter(function(post) { return post.resource; }).map(function(post) { return post.resource; }), resourcesUnavailable: resourcesUnavailable, myShares: mine, signedIn: Boolean(me) }, viewHelpers(res)));
   });
 
   router.get('/community/share', function (req, res) {

@@ -1,0 +1,110 @@
+'use strict';
+
+// Small thumbnail data for community cards: a style that hints at the activity's
+// shape plus the first few words (Chinese, pinyin, English) from the shared content.
+// Built from the post payload once and cached by the route (the card list has no payloads).
+
+var pinyin = require('../public/vendor/pinyin-pro').pinyin;
+var form = require('./games/formTemplateGame');
+
+var HAN = /[㐀-鿿]/;
+var TONE = /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]/i;
+var MAX = { grid: 16, cards: 6, sheet: 4, tiles: 8 };
+
+var STYLE = {
+  wordlist: 'cards',
+  'bingo-generator': 'grid', 'word-sudoku': 'grid', 'board-games': 'grid', 'escape-the-path': 'grid',
+  'flash-card-generator': 'cards', 'tarsia-puzzle': 'cards', 'vocabulary-gacha': 'cards', 'measure-words': 'cards', 'spin-wheel': 'cards',
+  'stroke-order-worksheet': 'tiles', 'character-unscrambler': 'tiles', 'hanzi-word-choice': 'tiles'
+};
+
+function clip(value, max) {
+  value = String(value || '').replace(/\s+/g, ' ').trim();
+  return value.length > max ? value.slice(0, max - 1) + '…' : value;
+}
+
+// "猫 | māo | cat | 🐈" in any order: Chinese, pinyin (tone marks), English.
+function splitLine(line) {
+  var item = { zh: '', py: '', en: '' };
+  line.split(/\s*[|｜\t]\s*/).forEach(function (part) {
+    part = part.trim();
+    if (!part) return;
+    if (!item.zh && HAN.test(part)) item.zh = part;
+    else if (!item.py && TONE.test(part) && !HAN.test(part)) item.py = part;
+    else if (!item.en && /[a-z]/i.test(part) && !HAN.test(part)) item.en = part;
+  });
+  return item;
+}
+
+function fromText(text, style) {
+  var lines = String(text || '').split(/\r?\n/).map(function (line) { return line.replace(/^\s*\d+[.)、]\s*/, ''); }).filter(function (line) { return line.trim(); });
+  if (lines.length === 1 && !/[|｜\t]/.test(lines[0])) {
+    var parts = lines[0].split(/[、，,;；\s]+/).filter(Boolean);
+    if (style === 'tiles' && parts.length === 1) parts = Array.from(parts[0]).filter(function (ch) { return HAN.test(ch); });
+    if (style === 'sheet' && parts.length < 3) return [{ zh: lines[0], py: '', en: '' }];
+    lines = parts;
+  }
+  return lines.map(splitLine);
+}
+
+var ZH_KEYS = ['zh', 'hanzi', 'chinese', 'word', 'text', 'answer', 'character', 'sentence'];
+var PY_KEYS = ['py', 'pinyin'];
+var EN_KEYS = ['en', 'english', 'meaning', 'translation'];
+
+function pick(object, keys, test) {
+  for (var i = 0; i < keys.length; i++) {
+    var value = object[keys[i]];
+    if (typeof value === 'string' && value.trim() && test(value)) return value;
+  }
+  return '';
+}
+
+// Walk any game payload and collect word-like entries in order.
+function fromGame(payload, limit) {
+  var items = [];
+  var seen = new Set();
+  function add(item) {
+    if (!item.zh || seen.has(item.zh) || items.length >= limit) return;
+    seen.add(item.zh);
+    items.push(item);
+  }
+  function walk(value, depth) {
+    if (items.length >= limit || depth > 6 || value == null) return;
+    if (typeof value === 'string') {
+      if (HAN.test(value) && value.length <= 30) add(splitLine(value));
+      return;
+    }
+    if (Array.isArray(value)) { value.forEach(function (child) { walk(child, depth + 1); }); return; }
+    if (typeof value !== 'object') return;
+    var zh = pick(value, ZH_KEYS, function (text) { return HAN.test(text); });
+    if (zh) {
+      add({ zh: zh, py: pick(value, PY_KEYS, function (text) { return !HAN.test(text); }), en: pick(value, EN_KEYS, function (text) { return !HAN.test(text); }) });
+      return;
+    }
+    Object.keys(value).forEach(function (key) { if (key !== 'title' && key !== 'pics') walk(value[key], depth + 1); });
+  }
+  walk(payload, 0);
+  return items;
+}
+
+function build(post, payload) {
+  if (!payload || (post.kind !== 'wordlist' && post.kind !== 'game')) return null;
+  var type = post.kind === 'wordlist' ? 'wordlist' : post.gameType;
+  var style = STYLE[type] || 'sheet';
+  var limit = MAX[style];
+  var items;
+  if (post.kind === 'wordlist') items = Array.isArray(payload) ? payload.slice(0, limit) : [];
+  else if (form.TYPES.includes(type) && payload.fields) items = fromText(payload.fields[payload.main], style);
+  else items = fromGame(payload, limit);
+  items = items.filter(function (item) { return item && item.zh; }).slice(0, limit).map(function (item) {
+    var zh = clip(item.zh, style === 'sheet' ? 24 : 8);
+    var py = clip(item.py, 24);
+    if (!py && style !== 'sheet' && style !== 'grid' && zh.length <= 6) {
+      try { py = pinyin(zh); } catch (error) { py = ''; }
+    }
+    return { zh: zh, py: py, en: clip(item.en, 18) };
+  });
+  return items.length ? { style: style, items: items } : null;
+}
+
+module.exports = { build: build, splitLine: splitLine };
