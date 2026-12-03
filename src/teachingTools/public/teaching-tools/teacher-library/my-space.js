@@ -107,7 +107,39 @@
       section.list.appendChild(row);
     });
   }
-  function render() { renderKind('tool'); renderKind('theme'); }
+  // Overview: favorite tools as one-click tiles (tools only; themes stay in #favorites).
+  var OVERVIEW_MAX = 8;
+  var overview = { grid: document.getElementById('spaceFavsGrid'), status: document.getElementById('spaceFavsStatus'),
+    all: document.getElementById('spaceFavsAll'), browse: document.getElementById('spaceFavsBrowse') };
+  function renderOverview() {
+    if (!overview.grid) return;
+    overview.grid.replaceChildren();
+    overview.all.hidden = true; overview.browse.hidden = true;
+    if (favorites.signedIn() === false) {
+      overview.status.textContent = text('Sign in with the account button above, then tap ☆ on a tool card — your go-to tools will show up here.', '通过顶部账号按钮登录后，在工具卡片上点 ☆，常用的工具会出现在这里。');
+      return;
+    }
+    if (!cards || !lists) { overview.status.textContent = text('Loading your tools…', '正在读取常用工具……'); return; }
+    var shown = (lists.tool || []).filter(function (ref) { return cards.tool[ref]; });
+    if (!shown.length) {
+      overview.status.textContent = text('Tap ☆ on a tool card and your go-to tools will show up here.', '在工具卡片上点 ☆，常用的工具会出现在这里。');
+      overview.browse.hidden = false;
+      return;
+    }
+    overview.status.textContent = '';
+    overview.all.hidden = false;
+    shown.slice(0, OVERVIEW_MAX).forEach(function (ref) {
+      var card = cards.tool[ref];
+      var item = el('li');
+      var link = el('a'); link.href = card.href;
+      if (card.desc) link.title = card.desc;
+      var icon = el('span', 'fav-icon', card.icon || '✨'); icon.setAttribute('aria-hidden', 'true');
+      link.append(icon, el('span', '', card.title));
+      item.appendChild(link);
+      overview.grid.appendChild(item);
+    });
+  }
+  function render() { renderKind('tool'); renderKind('theme'); renderOverview(); }
 
   favorites.onChange(function (tools, signedIn, all) {
     lists = all ? { tool: all.tool.slice(), theme: all.theme.slice() } : (signedIn ? { tool: [], theme: [] } : null);
@@ -121,6 +153,9 @@
       (body.themes || []).forEach(function (theme) { cards.theme[theme.key] = theme; });
       render();
     })
-    .catch(function () { sections.tool.status.textContent = text('Your favorites could not be loaded right now.', '暂时无法读取收藏，请稍后再试。'); });
+    .catch(function () {
+      sections.tool.status.textContent = text('Your favorites could not be loaded right now.', '暂时无法读取收藏，请稍后再试。');
+      if (overview.status) overview.status.textContent = sections.tool.status.textContent;
+    });
   favorites.load();
 })();
