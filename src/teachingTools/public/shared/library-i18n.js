@@ -405,6 +405,8 @@
   " activities on this computer are not in your account yet. Add them to see them on any device.": " 个活动只在这台电脑上，还没加入你的账号。加入后，在任何设备上都能看到。",
   "Add to my account": "加入我的账号",
   " activities added to your account.": " 个活动已加入你的账号。",
+  " could not be added: they belong to another teacher account or their links have ended.": " 个没能加入：它们属于另一个老师账号，或链接已经失效。",
+  "Another account": "另一个账号",
   "Your activities could not be added right now. Please try again.": "暂时无法加入，请再试一次。",
   " activities.": " 个活动。",
   "These results are not available here. Sign in to the teacher account that created this quiz, or open My activities on the computer you used to create it.": "这里看不到这个测验的结果。请登录建这个测验的老师账号，或在建测验的那台电脑上打开「我的活动」。",

@@ -219,7 +219,7 @@ router.post('/api/book-generator/summary', async function (req, res) {
       if (!/^[a-zA-Z0-9-]+$/.test(bookId)) return { bookId: bookId, exists: false };
       var manifest = await bookStorage.getManifest(bookId);
       if (!manifest || isExpired(manifest) || (!safeEqual(book.deleteToken, manifest.deleteToken) && !teacherActivities.isOwnerRequest(req, manifest))) return { bookId: bookId, exists: false };
-      return { bookId: bookId, exists: true, title: manifest.title, expiresAt: manifest.expiresAt, pages: manifest.pages.length };
+      return { bookId: bookId, exists: true, title: manifest.title, expiresAt: manifest.expiresAt, pages: manifest.pages.length, otherAccount: teacherActivities.ownedByOther(req, manifest) };
     }));
     res.set('Cache-Control', 'private, no-store').json({ books: results });
   } catch (err) {

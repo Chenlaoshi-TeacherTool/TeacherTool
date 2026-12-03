@@ -26,6 +26,14 @@ var api = {
     return sameSite && api.ownerKeyFor(req) === manifest.ownerKey;
   },
 
+  // The link already belongs to a different teacher account than the one signed
+  // in now (made while signed in with another login), so it cannot be claimed.
+  ownedByOther: function (req, manifest) {
+    if (!manifest || !manifest.ownerKey) return false;
+    var me = api.ownerKeyFor(req);
+    return Boolean(me && me !== manifest.ownerKey);
+  },
+
   record: async function (owner, item) {
     if (!owner) return;
     try { await api.repository.add(owner, item); }

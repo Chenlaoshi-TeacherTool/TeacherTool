@@ -244,7 +244,8 @@ router.post('/api/game-shares/summary', async function (req, res, next) {
       var shareId = String(share && share.shareId || '');
       var manifest = await ownedManifest(req, shareId, share && share.deleteToken);
       if (!manifest) return { shareId: shareId, exists: false };
-      var summary = { shareId: shareId, exists: true, title: manifest.title, gameType: manifest.gameType, expiresAt: manifest.expiresAt, quiz: isQuiz(manifest), gallery: collectsWork(manifest) };
+      var summary = { shareId: shareId, exists: true, title: manifest.title, gameType: manifest.gameType, expiresAt: manifest.expiresAt, quiz: isQuiz(manifest), gallery: collectsWork(manifest),
+        otherAccount: teacherActivities.ownedByOther(req, manifest) };
       if (summary.quiz || summary.gallery) summary.submissions = (await storage.listSubmissions(shareId)).length;
       return summary;
     }));

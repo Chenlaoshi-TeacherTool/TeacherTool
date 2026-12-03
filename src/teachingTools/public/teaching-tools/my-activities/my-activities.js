@@ -175,6 +175,7 @@
       var left = daysLeft(expires);
       badges.appendChild(element('span', left <= 1 ? t('Expires within a day') : t('Expires in ') + left + t(' days'), 'activity-badge' + (left <= 7 ? ' is-soon' : '')));
     }
+    if (!gone && status && status.otherAccount) badges.appendChild(element('span', t('Another account'), 'activity-badge'));
     if (status && (status.quiz || status.gallery)) badges.appendChild(element('span', status.submissions + t(' submitted'), 'activity-badge is-count'));
     if (badges.childNodes.length) body.appendChild(badges);
     li.appendChild(body);
@@ -306,16 +307,19 @@
     var banner = find('accountBanner');
     if (!accountReady) return;
     banner.hidden = true;
-    var local = activities.filter(function (item) { return item.token && !item.inAccount && item.status && item.status.exists; });
+    // Links made while signed in with another teacher account stay with that account.
+    var local = activities.filter(function (item) { return item.token && !item.inAccount && item.status && item.status.exists && !item.status.otherAccount; });
     if (!local.length) return;
     showBanner(local.length + t(' activities on this computer are not in your account yet. Add them to see them on any device.'), t('Add to my account'), async function () {
       try {
         var response = await fetch('/api/teacher-library/activities/claim', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Library-Request': 'activities' }, body: JSON.stringify({ items: local.map(function (item) { return { kind: item.kind, id: item.id, deleteToken: item.token }; }) }) });
         var result = await response.json();
         if (!response.ok) throw new Error(result.error);
-        local.forEach(function (item) { item.inAccount = true; });
+        // Only the items the server accepted are in the account now; reload to see which.
+        if (result.added === local.length) local.forEach(function (item) { item.inAccount = true; });
         banner.hidden = true;
-        find('activitiesStatus').textContent = result.added + t(' activities added to your account.');
+        find('activitiesStatus').textContent = result.added + t(' activities added to your account.') +
+          (result.skipped ? ' ' + result.skipped + t(' could not be added: they belong to another teacher account or their links have ended.') : '');
         render();
       } catch (error) { find('activitiesStatus').textContent = t('Your activities could not be added right now. Please try again.'); }
     });

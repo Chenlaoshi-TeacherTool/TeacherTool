@@ -393,6 +393,11 @@ test('a share made while signed in is managed by its owner from any device, with
     assert.equal((await post('/api/game-shares/' + published.shareId + '/results', 'owner-a', { 'x-library-request': '' })).status, 404);
     var summary = await (await fetch(baseUrl + '/api/game-shares/summary', { method: 'POST', headers: Object.assign({ 'test-owner': 'owner-a' }, site), body: JSON.stringify({ shares: [{ shareId: published.shareId }] }) })).json();
     assert.equal(summary.shares[0].exists, true);
+    assert.equal(summary.shares[0].otherAccount, false);
+    // Same browser (delete token), now signed in with another account: shown, but not claimable.
+    var other = await (await fetch(baseUrl + '/api/game-shares/summary', { method: 'POST', headers: Object.assign({ 'test-owner': 'owner-b' }, site), body: JSON.stringify({ shares: [{ shareId: published.shareId, deleteToken: published.deleteToken }] }) })).json();
+    assert.equal(other.shares[0].exists, true);
+    assert.equal(other.shares[0].otherAccount, true);
     var denied = await fetch(baseUrl + '/api/game-shares/' + published.shareId, { method: 'DELETE', headers: Object.assign({ 'test-owner': 'owner-b' }, site), body: JSON.stringify({}) });
     assert.equal(denied.status, 403);
     var removed = await fetch(baseUrl + '/api/game-shares/' + published.shareId, { method: 'DELETE', headers: Object.assign({ 'test-owner': 'owner-a' }, site), body: JSON.stringify({}) });
