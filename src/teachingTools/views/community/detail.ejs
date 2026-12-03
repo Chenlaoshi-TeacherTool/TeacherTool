@@ -71,7 +71,7 @@
             <% if (!game.templateOnly) { %><button class="btn" type="button" data-action="link"><%= t('community.makeStudentLink') %></button><% } %>
             <a class="btn btn-secondary" href="<%= game.tool + (game.templateEditor && post.status === 'live' ? '?template=' + encodeURIComponent(post.id) : '') %>"><%= t('community.openTool') %></a>
           </div>
-          <p class="community-use-help"><%= game.templateOnly ? (lang === 'zh' ? '打开模板后，可调整设置并开始新一局。' : 'Open the template to adjust the settings and start a new game.') : t('community.gameHelp') %></p>
+          <p class="community-use-help"><%= game.printable ? (lang === 'zh' ? '在工具里打开这份内容，可以改词、调整设置，再打印或下载。' : 'Opens these words and settings in the tool. Edit them, then print or download.') : game.templateOnly ? (lang === 'zh' ? '打开模板后，可调整设置并开始新一局。' : 'Open the template to adjust the settings and start a new game.') : t('community.gameHelp') %></p>
           <p class="community-status" id="communityStatus" role="status" aria-live="polite"></p>
         </section>
         <% if (!game.templateOnly) { %><script type="application/json" id="communityGame"><%- JSON.stringify(post.payload).replace(/</g, '\\u003c') %></script><% } %>

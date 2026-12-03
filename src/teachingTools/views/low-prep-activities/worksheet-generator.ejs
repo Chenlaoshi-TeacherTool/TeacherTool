@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/stylesheets/site-theme.css">
   <link rel="stylesheet" href="/low-prep/worksheet-generator/worksheet-generator.css?v=6">
   <style id="wg-page-size">@page { size: A4; margin: 12mm; }</style>
+  <link rel="stylesheet" href="/shared/game-sharing.css?v=template1">
 </head>
 <body class="wg-page">
   <main class="wg-wrap">
@@ -137,6 +138,7 @@
         <div class="wg-toolbar wg-no-print">
           <button id="wg-shuffle" type="button" class="wg-secondary">🎲 重新打乱 Shuffle</button>
           <button id="wg-print" type="button" class="wg-primary">🖨️ 打印 / PDF Print</button>
+          <button type="button" class="wg-secondary" data-form-template="worksheet-generator" data-template-root=".wg-controls" data-template-main="#wg-words" data-template-title="#wg-title" disabled>💾 <%= lang === 'zh' ? '保存 / 分享到社区' : 'Save / share to community' %></button>
           <span id="wg-status" class="wg-status" aria-live="polite"></span>
         </div>
         <div class="wg-paper-scroll">
@@ -155,6 +157,8 @@
   <script src="/shared/zh-content.js?v=4"></script>
   <script src="/low-prep/worksheet-generator/worksheet-generator.js?v=6" defer></script>
   <script src="/javascripts/account-coming-soon.js"></script>
+  <script src="/shared/game-template.js?v=4" defer></script>
+  <script src="/shared/form-template.js?v=1" defer></script>
   <script src="/javascripts/milk-tea-footer.js"></script>
 </body>
 </html>

@@ -8,6 +8,7 @@
   <%- include('../partials/seo', { pageDescription: 'Type Chinese characters or words and print a cut-and-rebuild worksheet: each character is drawn large and cut into scrambled squares so every piece holds part of a stroke. Students rebuild the character and practise writing it. Download PNG or PDF. 输入一个字或几个词，每个字都会被放大并切成打乱的方格，每一格里都有笔画。' }) %>
   <link rel="stylesheet" href="/stylesheets/site-theme.css">
   <link rel="stylesheet" href="/low-prep/character-unscrambler/character-unscrambler.css?v=2">
+  <link rel="stylesheet" href="/shared/game-sharing.css?v=template1">
 </head>
 <body class="cu-page">
   <main class="cu-wrap">
@@ -164,6 +165,7 @@
             <button id="cu-png" class="cu-btn cu-btn-outline" type="button" disabled>⬇️ PNG</button>
             <button id="cu-pdf" class="cu-btn cu-btn-primary" type="button" disabled>⬇️ PDF</button>
             <button id="cu-print" class="cu-btn cu-btn-outline" type="button" disabled>🖨️ Print</button>
+            <button type="button" class="cu-btn cu-btn-outline" data-form-template="character-unscrambler" data-template-main="#cu-words" data-template-title="#cu-title" data-template-generate="#cu-generate" disabled>💾 <%= lang === 'zh' ? '保存 / 分享到社区' : 'Save / share to community' %></button>
           </div>
         </div>
         <p id="cu-status" class="cu-status" aria-live="polite">Type characters, then click “Make puzzle”.</p>
@@ -187,6 +189,8 @@
   <script src="/shared/zh-content.js?v=4"></script>
   <script src="/low-prep/character-unscrambler/character-unscrambler.js?v=5" defer></script>
   <script src="/javascripts/account-coming-soon.js"></script>
+  <script src="/shared/game-template.js?v=4" defer></script>
+  <script src="/shared/form-template.js?v=1" defer></script>
   <script src="/javascripts/milk-tea-footer.js"></script>
 </body>
 </html>

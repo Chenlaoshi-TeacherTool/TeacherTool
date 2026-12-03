@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/stylesheets/site-theme.css">
   <link rel="stylesheet" href="/low-prep/speaking-cards/speaking-cards.css?v=4">
   <style id="scPageSize">@page { size: A4; margin: 0; }</style>
+  <link rel="stylesheet" href="/shared/game-sharing.css?v=template1">
 </head>
 <body class="sc-page">
   <main class="sc-wrap">
@@ -119,6 +120,7 @@
           <div class="sc-actions">
             <button id="scPrint" type="button" class="sc-btn">🖨️ <%= L('Print / Save PDF', '打印 / 存成 PDF') %></button>
             <button id="scShuffle" type="button" class="sc-btn sc-btn-ghost">🔀 <%= L('Shuffle words', '换一批词') %></button>
+            <button type="button" class="sc-btn sc-btn-ghost" data-form-template="speaking-cards" data-template-main="#scWords" disabled>💾 <%= lang === 'zh' ? '保存 / 分享到社区' : 'Save / share to community' %></button>
             <button id="scShow" type="button" class="sc-btn sc-btn-ghost" data-for="roles">📽️ <%= L('Draw a card on the projector', '投影抽一张') %></button>
           </div>
         </section>
@@ -142,6 +144,8 @@
   <script src="/shared/print-pack.js?v=1"></script>
   <script src="/low-prep/speaking-cards/speaking-cards.js?v=5" defer></script>
   <script src="/javascripts/account-coming-soon.js"></script>
+  <script src="/shared/game-template.js?v=4" defer></script>
+  <script src="/shared/form-template.js?v=1" defer></script>
   <script src="/javascripts/milk-tea-footer.js"></script>
 </body>
 </html>

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/stylesheets/site-theme.css">
   <link rel="stylesheet" href="/shared/library-picker.css">
   <link rel="stylesheet" href="/low-prep/flash-card-generator/flash-card-generator.css">
+  <link rel="stylesheet" href="/shared/game-sharing.css?v=template1">
 </head>
 <body class="flash-card-page">
   <% var isZh = lang === 'zh'; %>
@@ -135,6 +136,7 @@
             <label><input id="show-card-images" type="checkbox" checked> <%= isZh ? '整套卡片显示图片' : 'Show pictures on this set' %></label>
           </div>
           <button id="download-pdf" class="download-button" type="button" disabled><%= isZh ? '下载双面打印 PDF' : 'Download duplex PDF' %></button>
+          <button type="button" class="download-button" data-form-template="flash-card-generator" data-template-main="#terms" data-template-toggles=".color-swatch" disabled>💾 <%= lang === 'zh' ? '保存 / 分享到社区' : 'Save / share to community' %></button>
           <p id="generation-status" class="generation-status" aria-live="polite"></p>
         </section>
       </section>
@@ -182,6 +184,8 @@
   <script src="/shared/print-pack.js?v=1"></script>
   <script src="/low-prep/flash-card-generator/flash-card-generator.js?v=pack1" defer></script>
   <script src="/javascripts/account-coming-soon.js"></script>
+  <script src="/shared/game-template.js?v=4" defer></script>
+  <script src="/shared/form-template.js?v=1" defer></script>
   <script src="/javascripts/milk-tea-footer.js"></script>
 </body>
 </html>

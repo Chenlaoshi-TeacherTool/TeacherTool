@@ -233,7 +233,7 @@ function create(options) {
           var existing = await repository.get(templatePostId);
           if (existing && existing.ownerKey === me) return res.json({ id: existing.id, url: '/community/' + existing.id });
         }
-        var count = ['sentences', 'items', 'words', 'questions', 'rounds'].map(function (key) { return Array.isArray(payload[key]) ? payload[key].length : 0; })
+        var count = typeof adapter.count === 'function' ? adapter.count(payload) : ['sentences', 'items', 'words', 'questions', 'rounds'].map(function (key) { return Array.isArray(payload[key]) ? payload[key].length : 0; })
           .reduce(function (a, b) { return Math.max(a, b); }, 0);
         Object.assign(post, { kind: 'game', gameType: adapter.type, gameVersion: adapter.version, payload: payload, itemCount: count });
       } else if (community.EXTERNAL_KINDS.includes(body.kind)) {

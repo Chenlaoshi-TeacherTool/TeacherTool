@@ -42,6 +42,7 @@
   .cls-ws [contenteditable]:hover{background:none}
 }
 </style>
+  <link rel="stylesheet" href="/shared/game-sharing.css?v=template1">
 </head>
 <body class="so-page">
 <main class="so-app">
@@ -89,6 +90,7 @@
     <button id="embed" hidden>复制 HTML 嵌入代码</button>
     <button id="print">打印 / 存为 PDF</button>
     <button id="share">复制分享链接</button>
+    <button type="button" data-form-template="stroke-order-worksheet" data-template-main="#chars" data-template-generate="#go" disabled>💾 <%= lang === 'zh' ? '保存 / 分享到社区' : 'Save / share to community' %></button>
   </div>
   <div class="status no-print" id="status" role="status"></div>
 
@@ -117,6 +119,8 @@
 <script src="/shared/zh-content.js?v=4"></script>
 <script src="/low-prep/stroke-order-worksheet/stroke-order-worksheet.js?v=4"></script>
 <script src="/javascripts/account-coming-soon.js"></script>
+<script src="/shared/game-template.js?v=4" defer></script>
+<script src="/shared/form-template.js?v=1" defer></script>
 <script src="/javascripts/milk-tea-footer.js"></script>
 </body>
 </html>

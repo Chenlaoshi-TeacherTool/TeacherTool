@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/stylesheets/site-theme.css">
   <link rel="stylesheet" href="/shared/library-picker.css">
   <link rel="stylesheet" href="/low-prep/maze-generator/maze-generator.css?v=single-pair-input-1">
+  <link rel="stylesheet" href="/shared/game-sharing.css?v=template1">
 </head>
 <body class="maze-page">
   <main class="maze-wrap">
@@ -72,6 +73,7 @@
           <div id="mazeZhSlot" class="zh-script-slot"></div>
           <div class="maze-generate-row">
             <button id="generateMaze" class="maze-primary" type="button"><%= t('mazeGenerator.generateButton') %></button>
+            <button type="button" class="maze-secondary" data-form-template="maze-generator" data-template-main="#mazePairInput" data-template-title="#mazeTitle" data-template-generate="#generateMaze" disabled>💾 <%= lang === 'zh' ? '保存 / 分享到社区' : 'Save / share to community' %></button>
             <span><%= t('mazeGenerator.readyText') %></span>
           </div>
         </section>
@@ -102,6 +104,8 @@
   <script src="/shared/zh-content.js?v=4"></script>
   <script src="/low-prep/maze-generator/maze-generator.js?v=zh2"></script>
   <script src="/javascripts/account-coming-soon.js"></script>
+  <script src="/shared/game-template.js?v=4" defer></script>
+  <script src="/shared/form-template.js?v=1" defer></script>
   <script src="/javascripts/milk-tea-footer.js"></script>
 </body>
 </html>

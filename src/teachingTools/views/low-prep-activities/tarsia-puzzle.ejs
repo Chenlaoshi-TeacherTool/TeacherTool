@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/stylesheets/site-theme.css">
   <link rel="stylesheet" href="/shared/library-picker.css">
   <link rel="stylesheet" href="/low-prep/tarsia-puzzle/tarsia-puzzle.css?v=languages-1">
+  <link rel="stylesheet" href="/shared/game-sharing.css?v=template1">
 </head>
 <body class="tarsia-page">
   <main class="tarsia-wrap">
@@ -164,6 +165,7 @@
         <div class="download-actions">
           <button id="printPuzzle" class="btn-primary" type="button"><%= t('tarsiaPuzzle.printSavePdf') %></button>
           <button id="downloadPdf" class="btn-secondary" type="button"><%= t('tarsiaPuzzle.downloadPdf') %></button>
+          <button type="button" class="btn-secondary" data-form-template="tarsia-puzzle" data-template-main="#vocabularyInput" data-template-title="#puzzleTitle" data-template-toggles="[data-mode]" data-template-generate="#generatePuzzle" disabled>💾 <%= lang === 'zh' ? '保存 / 分享到社区' : 'Save / share to community' %></button>
         </div>
         <p class="export-note"><%= t('tarsiaPuzzle.exportNote') %></p>
       </aside>
@@ -206,6 +208,8 @@
   <script src="/shared/print-pack.js?v=1"></script>
   <script src="/low-prep/tarsia-puzzle/tarsia-puzzle.js?v=pack1"></script>
   <script src="/javascripts/account-coming-soon.js"></script>
+  <script src="/shared/game-template.js?v=4" defer></script>
+  <script src="/shared/form-template.js?v=1" defer></script>
   <script src="/javascripts/milk-tea-footer.js"></script>
 </body>
 </html>

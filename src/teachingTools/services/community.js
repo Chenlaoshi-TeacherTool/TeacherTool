@@ -38,7 +38,18 @@ var GAME_TYPES = {
   'spin-wheel': { zh: '转盘手工', en: 'Spin Wheel Craft', icon: '🎡', tool: '/teaching-tools/spin-wheel', templateEditor: true, templateOnly: true },
   'board-games': { zh: '棋盘游戏', en: 'Board Game Maker', icon: '♟️', tool: '/teaching-tools/board-games', templateEditor: true, templateOnly: true },
   'escape-the-path': { zh: '学生设计桌游 · Escape the Path', en: 'Student game · Escape the Path', icon: '🎲', tool: '/teaching-tools/student-board-games', templateEditor: true, templateOnly: true },
-  'sentence-ladder': { zh: '扩句阶梯', en: 'Sentence Ladder', icon: '🪜', tool: '/teaching-tools/sentence-ladder', templateEditor: true }
+  'sentence-ladder': { zh: '扩句阶梯', en: 'Sentence Ladder', icon: '🪜', tool: '/teaching-tools/sentence-ladder', templateEditor: true },
+  // Printable generators: form settings saved by public/shared/form-template.js.
+  'bingo-generator': { zh: 'Bingo 卡', en: 'Bingo Cards', icon: '🎯', tool: '/teaching-tools/bingo-generator', templateEditor: true, templateOnly: true, printable: true },
+  'worksheet-generator': { zh: '练习单', en: 'Worksheet', icon: '📝', tool: '/teaching-tools/worksheet-generator', templateEditor: true, templateOnly: true, printable: true },
+  'flash-card-generator': { zh: '词卡', en: 'Flash Cards', icon: '🗂️', tool: '/teaching-tools/flash-card-generator', templateEditor: true, templateOnly: true, printable: true },
+  'tarsia-puzzle': { zh: '三角拼图', en: 'Tarsia Puzzle', icon: '🧩', tool: '/teaching-tools/tarsia-puzzle', templateEditor: true, templateOnly: true, printable: true },
+  'exit-ticket': { zh: '出门条', en: 'Exit Tickets', icon: '🎟️', tool: '/teaching-tools/exit-ticket', templateEditor: true, templateOnly: true, printable: true },
+  'speaking-cards': { zh: '口语任务卡', en: 'Speaking Cards', icon: '💬', tool: '/teaching-tools/speaking-cards', templateEditor: true, templateOnly: true, printable: true },
+  'character-unscrambler': { zh: '汉字拼图', en: 'Character Unscrambler', icon: '✂️', tool: '/teaching-tools/character-unscrambler', templateEditor: true, templateOnly: true, printable: true },
+  'stroke-order-worksheet': { zh: '笔顺练习纸', en: 'Stroke Order Worksheet', icon: '✍️', tool: '/teaching-tools/stroke-order-worksheet', templateEditor: true, templateOnly: true, printable: true },
+  'secret-message': { zh: '图形密码', en: 'Secret Message', icon: '🔐', tool: '/teaching-tools/secret-message', templateEditor: true, templateOnly: true, printable: true },
+  'maze-generator': { zh: '迷宫', en: 'Maze', icon: '🧭', tool: '/teaching-tools/maze-generator', templateEditor: true, templateOnly: true, printable: true }
 };
 
 var KINDS = ['wordlist', 'game', 'contest', 'website', 'grant'];

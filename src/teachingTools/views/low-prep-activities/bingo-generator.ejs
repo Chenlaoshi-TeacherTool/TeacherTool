@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/shared/library-picker.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
   <link rel="stylesheet" href="/low-prep/bingo-generator/bingo-generator.css?v=emoji5">
+  <link rel="stylesheet" href="/shared/game-sharing.css?v=template1">
 </head>
 <body class="bingo-page">
   <main class="bingo-wrap">
@@ -107,6 +108,7 @@
           <div class="download-row">
             <button id="download-word" class="download-button" type="button" disabled><%= t('bingoGenerator.downloadWord') %></button>
             <button id="print-pdf" class="download-button" type="button" disabled><%= t('bingoGenerator.printPdf') %></button>
+            <button type="button" class="download-button" data-form-template="bingo-generator" data-template-root="#bingo-form" data-template-main="#terms" data-template-title="#title" data-template-generate="#bingo-form" disabled>💾 <%= lang === 'zh' ? '保存 / 分享到社区' : 'Save / share to community' %></button>
           </div>
         </form>
       </section>
@@ -140,6 +142,8 @@
   <script src="/shared/print-pack.js?v=1"></script>
   <script src="/low-prep/bingo-generator/bingo-generator.js?v=pack1" defer></script>
   <script src="/javascripts/account-coming-soon.js"></script>
+  <script src="/shared/game-template.js?v=4" defer></script>
+  <script src="/shared/form-template.js?v=1" defer></script>
   <script src="/javascripts/milk-tea-footer.js"></script>
 </body>
 </html>
