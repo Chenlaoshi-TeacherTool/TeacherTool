@@ -39,6 +39,7 @@ test('traditional characters find the same tools as simplified', function () {
 
 test('English finds tools by their Chinese meaning and the other way round', function () {
   assert.ok(found('宾果').includes('bingoTitle'));
+  for (const query of ['writing', 'handwriting']) assert.ok(found(query).includes('strokeOrderTitle'));
   assert.ok(found('stroke order').includes('strokeOrderTitle'));
   assert.ok(found('worksheet').includes('strokeOrderTitle'), '练习纸 → worksheet');
   assert.ok(found('量词').includes('measureWordsTitle'));

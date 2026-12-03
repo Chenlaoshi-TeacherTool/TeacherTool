@@ -119,7 +119,9 @@ async function generate(){
   state.chars = chars.filter((_, i) => res[i].status === 'fulfilled');
   for (const c of state.chars) if (!state.info[c]){
     const e = DICT[c] || DICT[simplifiedOf(c)] || ['', '', ''];
-    state.info[c] = { pinyin: e[0].replace(/\//g,' / '), meaning: e[1], radical: e[2] };
+    const readings = pinyinPro.polyphonic(c, { type: 'array' })[0].filter(reading => reading !== c);
+    const pinyin = (readings.length ? readings : e[0].split('/').map(s => s.trim())).join(' / ');
+    state.info[c] = { pinyin, meaning: e[1], radical: e[2] };
   }
   render();
   if (bad.length){ st.textContent = `找不到这些字的笔顺数据：${bad.join(' ')}（请检查网络，或换用常见字形）`; st.classList.add('err'); }
@@ -143,6 +145,7 @@ function buildSVG(){
     const d = cache[ch], info = state.info[ch];
     y += 20;
     p.push(t(M, y, 14, info.pinyin, 'font-weight="600" fill="#1F3A5F"'));
+    if (info.pinyin.length > 15) y += 16;
     const meaning = wrap(info.meaning || '', 64);
     meaning.forEach((ln, i) => p.push(t(M+130, y+i*16, 12, ln, 'fill="#1E2635"')));
     y += 7 + Math.max(0, meaning.length-1)*16;
