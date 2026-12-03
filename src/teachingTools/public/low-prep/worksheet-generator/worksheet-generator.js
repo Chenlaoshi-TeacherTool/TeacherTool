@@ -35,7 +35,7 @@
     { key: 'vocab', zh: '词汇表', en: 'Vocabulary List', on: true, count: 0,
       instr: '读一读，记住这些词语。Read each word aloud.' },
     { key: 'match', zh: '连线题', en: 'Matching', on: true, count: 6, max: 8,
-      instr: '把词语和意思连起来。Draw a line to match each word to its meaning.' },
+      instr: '连线，或把对应的字母写在括号里。Draw a line, or write the matching letter in the brackets.' },
     { key: 'mc', zh: '选择题', en: 'Multiple Choice', on: true, count: 5, max: 12,
       instr: '选出正确的词语，圈出字母。Circle the letter of the correct Chinese word.' },
     { key: 'tf', zh: '判断题', en: 'True or False', on: false, count: 5, max: 12,
@@ -329,7 +329,14 @@
   }
 
   function lookupEnglish(word) {
-    var entry = dict && (dict[word] || dict[simplified(word)]);
+    if (!dict) return '';
+    var entry = dict[word] || dict[simplified(word)];
+    // 星期（几）: try without the brackets (星期几), then without the bracketed part (星期).
+    if (!entry && /[（(]/.test(word)) {
+      var joined = word.replace(/[（()）\s]/g, '');
+      var bare = word.replace(/[（(][^）)]*[）)]/g, '').replace(/\s/g, '');
+      entry = dict[joined] || dict[simplified(joined)] || dict[bare] || dict[simplified(bare)];
+    }
     if (!entry) return '';
     var defs = [];
     entry.forEach(function (reading) {
@@ -609,8 +616,9 @@
         var target = right[i];
         var ansLetter = LETTERS[right.indexOf(it)];
         html += '<div class="wg-match-row wg-item">' +
-          '<span class="wg-match-left"><span class="wg-num">' + (i + 1) + '.</span> ' + rubyWord(it.hz, it.py, ctx.pinyin) +
-          (ctx.answers ? ' <span class="wg-answer">→ ' + ansLetter + '</span>' : '') + '</span>' +
+          '<span class="wg-match-left"><span class="wg-match-paren">（<span class="wg-match-slot">' +
+          (ctx.answers ? '<span class="wg-answer">' + ansLetter + '</span>' : '') + '</span>）</span>' +
+          '<span class="wg-num">' + (i + 1) + '.</span> ' + rubyWord(it.hz, it.py, ctx.pinyin) + '</span>' +
           '<span></span><span class="wg-match-gap"></span><span class="wg-dot"></span>' +
           '<span class="wg-match-right"><span class="wg-num">' + LETTERS[i] + '.</span> ' + (target.mean ? esc(target.mean) : pyHtml(target.py)) + '</span>' +
           '</div>';

@@ -161,7 +161,9 @@
 .wg-match { display: grid; gap: 10px; break-inside: avoid; page-break-inside: avoid; }
 .wg-match-row { display: grid; grid-template-columns: minmax(0, 1fr) 10px 28mm 10px minmax(0, 1fr); align-items: center; gap: 6px; }
 .wg-match-right { padding-left: 4px; }
-.wg-dot { width: 9px; height: 9px; border-radius: 50%; background: #111; }
+.wg-dot { width: 7px; height: 7px; border-radius: 50%; background: #666; }
+.wg-match-paren { display: inline-block; margin-right: 6px; white-space: nowrap; font-family: var(--hz-font); }
+.wg-match-slot { display: inline-block; width: 2.2em; text-align: center; font-family: "Segoe UI", Arial, sans-serif; }
 
 /* multiple choice */
 .wg-q { display: inline-block; font-weight: 600; margin-bottom: 2px; }
