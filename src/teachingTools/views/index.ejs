@@ -61,13 +61,10 @@
         @media (max-width: 520px) { .home-newest-grid { grid-template-columns: 1fr; } }
         @media (prefers-reduced-motion: reduce) { .home-newest-card { transition: none; } .home-newest-card:hover { transform: none; } }
         .home-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-        /* Site title + Chinese teaching shortcuts, as a card between "newest" and the popular tools. */
-        .home-chinese { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 56px; padding: 18px 22px; border: 1px solid var(--leaf-line); border-radius: 18px; background: var(--leaf-wash); }
-        .home-intro { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; width: 100%; margin-bottom: 6px; }
-        .home-intro p { margin: 0; color: var(--muted); font-size: 1rem; }
-        .home-intro .home-intro-title { color: var(--chalk); font-family: 'DM Serif Display', 'Noto Sans SC', serif; font-size: clamp(1.45rem, 2.4vw, 1.9rem); line-height: 1.2; }
+        /* Chinese teaching shortcuts, as one slim card between "newest" and the popular tools. */
+        .home-chinese { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 56px; padding: 10px 16px; border: 1px solid var(--leaf-line); border-radius: 18px; background: var(--leaf-wash); }
         .home-chinese h2 { margin: 0; font-size: 1.1rem; }
-        .home-chinese-links { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+        .home-chinese-links { display: flex; flex-wrap: wrap; gap: 4px 8px; }
         .home-chinese .btn {
             display: inline-block;
             padding: 4px 12px;
@@ -125,7 +122,7 @@
 <body>
     <!-- Impact-Site-Verification: 65267fd0-0a53-4615-8961-483203ad4f9c -->
     <main id="main">
-    <%# The site title stays the page's first heading for search engines and screen readers; the visible title sits in the shortcuts card below "newest". %>
+    <%# The site title stays the page's first heading for search engines and screen readers; it is not shown on the page. %>
     <h1 class="home-sr-only"><%= t('home.heroTitleLine1') %><%= lang === 'zh' ? '' : ' ' %><%= t('home.heroTitleLine2') %></h1>
 
     <section class="home-paths-section" aria-labelledby="home-paths-heading">
@@ -149,10 +146,6 @@
             </section>
 
             <section class="home-chinese" aria-labelledby="chinese-teaching-title">
-                <div class="home-intro">
-                    <p class="home-intro-title"><%= t('home.heroTitleLine1') %><%= lang === 'zh' ? '' : ' ' %><%= t('home.heroTitleLine2') %></p>
-                    <p><%= t('home.heroTitleTagline') %></p>
-                </div>
                 <h2 id="chinese-teaching-title"><%= lang === 'zh' ? '中文教学专区' : 'Chinese Teaching' %></h2>
                 <div class="home-chinese-links">
                     <a class="btn" href="/chinese-teaching#characters"><%= lang === 'zh' ? '汉字与拼音' : 'Characters & pinyin' %></a>
