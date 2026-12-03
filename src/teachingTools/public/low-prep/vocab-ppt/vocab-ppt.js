@@ -279,7 +279,8 @@
       out[w.hex] = e;
     });
     if (appleOn()) [Deck.TREE_HEX, Deck.APPLE_HEX].forEach(function (hex) {
-      out[hex] = emojiImgs[hex] = emojiImgs[hex] || { src: window.ChenEmoji.svgUrl(hex), size: hex === Deck.TREE_HEX ? 1024 : 480 };
+      // The tree is our own copy of OpenMoji's, with the trunk joined up to the leaves.
+      out[hex] = emojiImgs[hex] = emojiImgs[hex] || (hex === Deck.TREE_HEX ? { src: '/low-prep/vocab-ppt/tree.svg?v=1', size: 1024 } : { src: window.ChenEmoji.svgUrl(hex) });
     });
     return out;
   }
