@@ -16,7 +16,7 @@
 <% if (product.activityUsage) { %><p class="material-description"><strong><%= L('Use with this activity: ', '配套玩法：') %></strong><%= product.activityUsage %></p><% } %>
 <a class="resource-card__link" href="<%= product.productUrl %>" target="_blank" rel="sponsored nofollow noopener noreferrer"><%= L('View on Amazon', '在 Amazon 查看') %> ↗</a></div>
 </article><% }) %>
-<p class="material-disclosure"><%= L('As an Amazon Associate I earn from qualifying purchases, at no extra cost to you.', '作为 Amazon 联盟会员，符合条件的购买会为我带来收益，您无需支付额外费用。') %></p></section><% } %>
+<p class="material-disclosure"><%= L('As an Amazon Associate I earn from qualifying purchases, at no extra cost to you.', '作为 Amazon 联盟会员，符合条件的购买会为我带来收益，你无需支付额外费用。') %></p></section><% } %>
 <% if (item.lessons.length) { %><section class="material-lessons"><h3><%= L('Applicable textbooks', '适用教材') %></h3><ul>
 <% item.lessons.forEach(function(lesson) { var series = textbooks.findSeries(lesson.series); var book = textbooks.findBook(series, lesson.book); %>
 <li><a href="/textbook-companion/<%= lesson.series %>/<%= lesson.book %>/<%= lesson.slug %>"><%= series ? L(series.en, series.zh) : lesson.series %> · <%= book ? L(book.en, book.zh) : lesson.book %> · <%= L('Lesson ' + lesson.lessonNo, '第' + lesson.lessonNo + '课') %>《<%= lesson.title %>》</a></li>

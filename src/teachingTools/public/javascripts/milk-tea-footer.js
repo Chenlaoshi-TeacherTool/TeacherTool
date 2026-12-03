@@ -29,7 +29,7 @@
       milkTeaTitle: '喜欢这个工具包吗？请陈老师喝一杯奶茶。',
       milkTeaToggle: '请我喝奶茶 🧋',
       milkTeaHeading: '请我喝奶茶 🧋',
-      milkTeaBody: '一点小小的、完全自愿的心意可以帮助支持新的教室资源。谢谢您——完全没有压力。',
+      milkTeaBody: '一点小小的、完全自愿的心意可以帮助支持新的教室资源。谢谢你——完全没有压力。',
       milkTeaClose: '关闭支持选项',
       milkTeaChoose: '自选金额',
       followUs: '关注陈老师',

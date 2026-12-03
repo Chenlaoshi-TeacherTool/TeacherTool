@@ -188,7 +188,7 @@
       })
       .then(function (payload) { renderPresetLists(payload.lists || []); })
       .catch(function () {
-        els.presetLists.innerHTML = (window.LibraryI18n.chinese ? "<p class=\"saved-empty\">暂时无法加载示例词汇表，您仍可创建自己的词汇表。</p>" : '<p class="saved-empty">Starter packs are unavailable right now. You can still build your own list.</p>');
+        els.presetLists.innerHTML = (window.LibraryI18n.chinese ? "<p class=\"saved-empty\">暂时无法加载示例词汇表，你仍可创建自己的词汇表。</p>" : '<p class="saved-empty">Starter packs are unavailable right now. You can still build your own list.</p>');
       });
   }
 
