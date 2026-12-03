@@ -104,11 +104,21 @@
       '</ul></li>';
   }
 
+  // Every category menu registers its close function, so opening one closes the rest at once.
+  var categoryClosers = [];
+
   function wireCategories(item) {
     var toggle = item.querySelector('button');
     var menu = item.querySelector('.site-tool-categories');
+    var closeTimer = null;
+    var openedByHover = false;
 
+    function cancelClose() { clearTimeout(closeTimer); closeTimer = null; }
+
+    // setOpen(true) also re-positions an open menu (on resize/scroll), so only closing clears a pending close.
     function setOpen(open) {
+      if (!open) { cancelClose(); openedByHover = false; }
+      if (open) categoryClosers.forEach(function(close) { if (close !== closeNow) close(); });
       menu.hidden = !open;
       toggle.setAttribute('aria-expanded', String(open));
       var strip = item.parentElement;
@@ -117,18 +127,31 @@
         var rect = item.getBoundingClientRect();
         menu.style.left = Math.max(8, Math.min(rect.left, document.documentElement.clientWidth - menu.offsetWidth - 8)) + 'px';
         // Drop below the green bar and its gold rule, not from the middle of the bar.
+        // The pointerleave grace period below lets the mouse cross the small gap this leaves.
         var top = Math.max(rect.bottom, strip.getBoundingClientRect().bottom + 3);
         menu.style.top = top + 'px';
         menu.style.maxHeight = Math.max(0, window.innerHeight - top - 8) + 'px';
       }
     }
+    function closeNow() { if (!menu.hidden) setOpen(false); }
+    categoryClosers.push(closeNow);
 
-    toggle.addEventListener('click', function() { setOpen(menu.hidden); });
-    item.addEventListener('pointerenter', function(event) {
-      if (event.pointerType === 'mouse') setOpen(true);
+    // A hover already opened the menu, so the click that usually follows keeps it open instead of closing it.
+    toggle.addEventListener('click', function() {
+      cancelClose();
+      if (!menu.hidden && openedByHover) { openedByHover = false; return; }
+      setOpen(menu.hidden);
     });
+    item.addEventListener('pointerenter', function(event) {
+      if (event.pointerType !== 'mouse') return;
+      cancelClose();
+      if (menu.hidden) { setOpen(true); openedByHover = true; }
+    });
+    // Short grace period, so a mouse that slips off on the way down to the menu doesn't close it.
     item.addEventListener('pointerleave', function(event) {
-      if (event.pointerType === 'mouse' && !menu.contains(document.activeElement)) setOpen(false);
+      if (event.pointerType !== 'mouse' || menu.contains(document.activeElement)) return;
+      cancelClose();
+      closeTimer = setTimeout(closeNow, 300);
     });
     item.addEventListener('focusout', function(event) {
       if (!item.contains(event.relatedTarget)) setOpen(false);
