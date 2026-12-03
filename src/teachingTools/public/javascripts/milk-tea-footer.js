@@ -116,8 +116,10 @@
       if (open) {
         var rect = item.getBoundingClientRect();
         menu.style.left = Math.max(8, Math.min(rect.left, document.documentElement.clientWidth - menu.offsetWidth - 8)) + 'px';
-        menu.style.top = rect.bottom + 'px';
-        menu.style.maxHeight = Math.max(0, window.innerHeight - rect.bottom - 8) + 'px';
+        // Drop below the green bar and its gold rule, not from the middle of the bar.
+        var top = Math.max(rect.bottom, strip.getBoundingClientRect().bottom + 3);
+        menu.style.top = top + 'px';
+        menu.style.maxHeight = Math.max(0, window.innerHeight - top - 8) + 'px';
       }
     }
 
@@ -170,32 +172,9 @@
       '</div>';
   }
 
-  // Use the two-row header whenever the one-row header would not fit
-  // (below 1600px always; wider screens when, e.g., account buttons are added).
+  // The two-tier header (brand strip + green link bar) is used at every width.
   function watchNavFit(nav) {
-    if (!nav || nav.dataset.fitWatch) return;
-    nav.dataset.fitWatch = '1';
-    var inner = nav.querySelector('.site-main-nav-inner');
-    if (!inner) return;
-    var queued = false;
-    function fit() {
-      queued = false;
-      if (window.innerWidth <= 1600) { nav.classList.add('is-compact'); return; }
-      nav.classList.remove('is-compact');
-      var gap = parseFloat(getComputedStyle(inner).columnGap) || 0;
-      var needed = 0, count = 0;
-      Array.prototype.forEach.call(inner.children, function(child) {
-        if (child.offsetParent === null && getComputedStyle(child).position !== 'fixed') return;
-        needed += child.scrollWidth; count += 1;
-      });
-      needed += gap * Math.max(0, count - 1);
-      if (needed > inner.clientWidth || inner.scrollWidth > inner.clientWidth + 1) nav.classList.add('is-compact');
-    }
-    function queue() { if (!queued) { queued = true; requestAnimationFrame(fit); } }
-    fit();
-    window.addEventListener('resize', queue);
-    if (window.MutationObserver) new MutationObserver(queue).observe(inner, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
+    if (nav) nav.classList.add('is-compact');
   }
 
   // In the two-row header the links scroll sideways; mark which edges still have
@@ -281,7 +260,7 @@
     if (!document.getElementById('siteMainNav')) {
       var nav = document.createElement('nav');
       nav.id = 'siteMainNav';
-      nav.className = 'site-main-nav';
+      nav.className = 'site-main-nav is-compact';
       nav.setAttribute('aria-label', 'Main navigation');
       nav.innerHTML = [
         '<div class="site-main-nav-inner">',

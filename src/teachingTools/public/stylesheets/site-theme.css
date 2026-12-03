@@ -18,7 +18,7 @@
   --muted: #5d7168;
   --line: #e5ddc9;
   --shadow: 0 14px 30px rgba(24, 66, 55, 0.12);
-  --site-nav-height: 76px;
+  --site-nav-height: 104px;
   /* Shared motion tokens — strong ease-out beats the built-in curves. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
@@ -192,31 +192,35 @@ p, li, figcaption, blockquote { text-wrap: pretty; }
 .site-lang-switch a.is-active { background: #194f45; color: #fffdf7; }
 
 /*
- * Two-row header. Used below 1600px, and also on wider screens whenever the
- * single row does not fit (milk-tea-footer.js adds .is-compact), e.g. when the
- * signed-in account buttons make the row too long.
+ * Two-tier header, used at every width (milk-tea-footer.js always adds
+ * .is-compact): a slim cream brand strip with account + language buttons,
+ * then a full-width green bar holding the main links, so the page menu is
+ * the most visible thing at the top of every page.
  */
-@media (max-width: 1600px) {
-  :root { --site-nav-height: 106px; }
-}
-html:has(.site-main-nav.is-compact) { --site-nav-height: 106px; }
+:root { --site-nav-brand-h: 54px; --site-nav-bar-h: 50px; --site-nav-height: 104px; }
 
-.site-main-nav.is-compact { padding: 8px 12px; }
+.site-main-nav.is-compact {
+  padding: 0;
+  border-bottom: 0;
+  background: linear-gradient(to bottom, #fffdf7 0 var(--site-nav-brand-h), var(--chalk) var(--site-nav-brand-h));
+  /* Gold rule keeps the bar apart from green page banners below it. */
+  box-shadow: 0 3px 0 var(--sun), 0 6px 14px rgba(16, 62, 55, .16);
+}
 
 .site-main-nav.is-compact .site-main-nav-inner {
   grid-template-areas:
     "brand language"
     "links links";
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: 42px 36px;
+  grid-template-rows: var(--site-nav-brand-h) var(--site-nav-bar-h);
   display: grid;
-  width: 100%;
+  width: min(1320px, calc(100% - 32px));
   max-width: none;
-  gap: 6px 10px;
+  gap: 0 12px;
 }
 
 .site-main-nav.is-compact .site-main-nav-brand { grid-area: brand; overflow: hidden; }
-.site-main-nav.is-compact .site-main-nav-brand img { width: 36px; height: 36px; }
+.site-main-nav.is-compact .site-main-nav-brand img { width: 38px; height: 38px; }
 .site-main-nav.is-compact .site-main-nav-brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .site-main-nav.is-compact .site-lang-switch,
 .site-main-nav.is-compact .site-nav-tools { grid-area: language; }
@@ -225,6 +229,8 @@ html:has(.site-main-nav.is-compact) { --site-nav-height: 106px; }
   grid-area: links;
   justify-content: flex-start;
   width: 100%;
+  height: 100%;
+  gap: 4px;
   overflow-x: auto;
   overflow-y: hidden;
   flex-wrap: nowrap;
@@ -232,8 +238,36 @@ html:has(.site-main-nav.is-compact) { --site-nav-height: 106px; }
 }
 
 .site-main-nav.is-compact .site-main-nav-links::-webkit-scrollbar { display: none; }
-.site-main-nav.is-compact .site-main-nav-links a,
-.site-main-nav.is-compact .site-main-nav-links .site-nav-coming-soon { padding: 6px 9px; font-size: .78rem; }
+.site-main-nav.is-compact .site-main-nav-links > li > a,
+.site-main-nav.is-compact .site-main-nav-links > li > .site-nav-coming-soon {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 15px;
+  color: #fffdf7;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: .01em;
+}
+.site-main-nav.is-compact .site-main-nav-links > li > a:hover { background: rgba(255, 253, 247, .14); color: #fffdf7; }
+.site-main-nav.is-compact .site-main-nav-links > li > a[aria-current="page"] { background: var(--sun); color: var(--chalk-deep); }
+.site-main-nav.is-compact .site-main-nav-links > li > .site-nav-coming-soon { color: rgba(255, 253, 247, .55); }
+.site-main-nav.is-compact .site-main-nav-links > li > a:focus-visible { outline: 2px solid var(--sun); outline-offset: 1px; }
+/* Link + ▾ read as one tab: the link keeps its left curve, the arrow its right. */
+.site-main-nav.is-compact .site-tool-nav { align-items: center; }
+.site-main-nav.is-compact .site-tool-nav > a { padding-right: 6px !important; border-radius: 999px 0 0 999px; }
+.site-main-nav.is-compact .site-tool-nav > button {
+  min-width: 30px;
+  height: 38px;
+  padding: 0 10px 0 4px;
+  border-radius: 0 999px 999px 0;
+  color: #fffdf7;
+  font-size: 1rem;
+}
+.site-main-nav.is-compact .site-tool-nav > button:hover,
+.site-main-nav.is-compact .site-tool-nav > button[aria-expanded="true"] { background: rgba(255, 253, 247, .14); }
+.site-main-nav.is-compact .site-tool-nav:has(> a[aria-current="page"]) > button { background: var(--sun); color: var(--chalk-deep); }
+.site-main-nav.is-compact .site-tool-nav > button:focus-visible { outline: 2px solid var(--sun); outline-offset: 1px; }
 
 /* Fade the edge that still has links past it, so the strip reads as scrollable (classes set in milk-tea-footer.js). */
 .site-main-nav.is-compact .site-main-nav-links.can-scroll-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
@@ -241,6 +275,13 @@ html:has(.site-main-nav.is-compact) { --site-nav-height: 106px; }
 .site-main-nav.is-compact .site-main-nav-links.can-scroll-left.can-scroll-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
 /* A mask clips fixed-position descendants too, so drop the fade while a category menu is open or the menu is invisible. */
 .site-main-nav.is-compact .site-main-nav-links.has-open-menu { -webkit-mask-image: none; mask-image: none; }
+
+@media (max-width: 640px) {
+  :root { --site-nav-brand-h: 50px; --site-nav-bar-h: 48px; --site-nav-height: 98px; }
+  .site-main-nav.is-compact .site-main-nav-inner { width: calc(100% - 20px); }
+  .site-main-nav.is-compact .site-main-nav-links > li > a,
+  .site-main-nav.is-compact .site-main-nav-links > li > .site-nav-coming-soon { padding: 0 12px; font-size: .92rem; }
+}
 
 /* Skip link (added by milk-tea-footer.js): hidden until a keyboard user tabs to it. */
 .site-skip-link {
@@ -259,14 +300,11 @@ html:has(.site-main-nav.is-compact) { --site-nav-height: 106px; }
 .site-skip-link:focus { transform: none; outline: 3px solid var(--sun); outline-offset: 2px; }
 main[tabindex="-1"]:focus { outline: none; }
 
-/* Touch screens: 44px rows of tappable links in the two-row header. */
+/* Touch screens: 44px tap targets in the green bar. */
 @media (pointer: coarse) {
-  @media (max-width: 1600px) { :root { --site-nav-height: 114px; } }
-  html:has(.site-main-nav.is-compact) { --site-nav-height: 114px; }
-  .site-main-nav.is-compact .site-main-nav-inner { grid-template-rows: 42px 44px; }
-  .site-main-nav.is-compact .site-main-nav-links a,
-  .site-main-nav.is-compact .site-main-nav-links .site-nav-coming-soon { display: flex; align-items: center; min-height: 44px; padding: 0 11px; }
-  .site-main-nav.is-compact .site-tool-nav > button { min-width: 40px; }
+  .site-main-nav.is-compact .site-main-nav-links > li > a,
+  .site-main-nav.is-compact .site-main-nav-links > li > .site-nav-coming-soon { min-height: 44px; }
+  .site-main-nav.is-compact .site-tool-nav > button { min-width: 40px; height: 44px; }
   .site-main-nav.is-compact .site-lang-switch a { display: flex; align-items: center; min-height: 36px; }
 }
 
