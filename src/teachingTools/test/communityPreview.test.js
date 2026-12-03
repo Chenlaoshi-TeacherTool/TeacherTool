@@ -38,3 +38,16 @@ test('no preview for external posts, empty or odd payloads', () => {
   assert.equal(preview.build({ kind: 'game', gameType: 'bingo-generator' }, null), null);
   assert.equal(preview.build({ kind: 'wordlist' }, 'not a list'), null);
 });
+
+test('board games show the real board, drawn from the saved settings', () => {
+  const words = '气温 不该 尝一尝 很忙 香水 应该 暖和 颜色'.split(' ').map((zh) => ({ zh }));
+  ['ladder', 'path', 'line', 'flight'].forEach((board) => {
+    const result = preview.build({ kind: 'game', gameType: 'board-games' }, { title: 't', board, words, options: { seed: 7 } });
+    assert.equal(result.style, 'board', board);
+    assert.match(result.svg, /^<svg class="cp-svg" viewBox="0 0 [\d.]+ [\d.]+" focusable="false">/, board);
+    assert.ok(result.svg.includes('尝一尝'), board);
+  });
+  const evil = preview.build({ kind: 'game', gameType: 'board-games' }, { board: 'line', words: '<b>x</b> 猫 狗 鸟'.split(' ').map((zh) => ({ zh })) });
+  assert.ok(!evil.svg.includes('<b>'));
+  assert.throws(() => preview.build({ kind: 'game', gameType: 'board-games' }, { board: 'ladder', words: [{ zh: '猫' }] }), { status: 400 });
+});

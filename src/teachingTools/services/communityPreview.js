@@ -4,7 +4,11 @@
 // shape plus the first few words (Chinese, pinyin, English) from the shared content.
 // Built from the post payload once and cached by the route (the card list has no payloads).
 
+var fs = require('fs');
+var path = require('path');
+var vm = require('vm');
 var pinyin = require('../public/vendor/pinyin-pro').pinyin;
+var boardCore = require('../public/low-prep/board-games/board-games-core');
 var form = require('./games/formTemplateGame');
 
 var HAN = /[㐀-鿿]/;
@@ -13,7 +17,7 @@ var MAX = { grid: 16, cards: 6, sheet: 4, tiles: 8 };
 
 var STYLE = {
   wordlist: 'cards',
-  'bingo-generator': 'grid', 'word-sudoku': 'grid', 'board-games': 'grid', 'escape-the-path': 'grid',
+  'bingo-generator': 'grid', 'word-sudoku': 'grid', 'board-games': 'board', 'escape-the-path': 'cards',
   'flash-card-generator': 'cards', 'tarsia-puzzle': 'cards', 'vocabulary-gacha': 'cards', 'measure-words': 'cards', 'spin-wheel': 'cards',
   'stroke-order-worksheet': 'tiles', 'character-unscrambler': 'tiles', 'hanzi-word-choice': 'tiles'
 };
@@ -87,7 +91,30 @@ function fromGame(payload, limit) {
   return items;
 }
 
+// The Board Game Maker's own drawing code (browser script) run in a small sandbox, so the
+// card shows the teacher's real board: same squares, words, ladders and slides. No pictures.
+var boardDraw = null;
+function drawer() {
+  if (!boardDraw) {
+    var code = fs.readFileSync(path.join(__dirname, '../public/low-prep/board-games/board-games-draw.js'), 'utf8');
+    var sandbox = { BoardGamesCore: boardCore, BG_LANG: 'zh', document: { documentElement: { lang: 'zh' } } };
+    sandbox.window = sandbox;
+    vm.createContext(sandbox);
+    vm.runInContext(code, sandbox, { timeout: 1000 });
+    boardDraw = sandbox.BoardGamesDraw;
+  }
+  return boardDraw;
+}
+
+function boardPreview(payload) {
+  var layout = boardCore.generate(boardCore.template(payload));
+  var svg = drawer().draw(layout, 180, 180, null, {});
+  if (typeof svg !== 'string' || svg.indexOf('<svg') !== 0 || svg.length > 200000) return null;
+  return { style: 'board', svg: svg.replace(/^<svg class="bg-svg"([^>]*?) style="[^"]*"/, '<svg class="cp-svg"$1 focusable="false"'), items: [] };
+}
+
 function build(post, payload) {
+  if (post.kind === 'game' && post.gameType === 'board-games' && payload) return boardPreview(payload);
   if (!payload || (post.kind !== 'wordlist' && post.kind !== 'game')) return null;
   var type = post.kind === 'wordlist' ? 'wordlist' : post.gameType;
   var style = STYLE[type] || 'sheet';

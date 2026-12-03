@@ -153,3 +153,7 @@
 .cp-lines .cp-en { display: inline; flex-shrink: 1; }
 .cp-lines i { flex: 1; min-width: 20px; border-bottom: 1px solid #9fb4a9; }
 
+
+.cp.is-board { display: flex; justify-content: center; height: 196px; padding: 4px; background: #fff; }
+.cp.is-board::after { display: none; }
+.cp-svg { display: block; height: 100%; width: auto; max-width: 100%; }
