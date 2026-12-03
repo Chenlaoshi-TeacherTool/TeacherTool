@@ -9,6 +9,12 @@ on:
       - main
   workflow_dispatch:
 
+# Azure refuses a second deploy while one is still running (HTTP 409), so
+# pushes that land close together queue up instead of overlapping.
+concurrency:
+  group: deploy-chenlaoshi-teachingtools
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
