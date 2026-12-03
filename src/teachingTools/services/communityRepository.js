@@ -10,19 +10,19 @@ var path = require('path');
 var db = require('./sqlClient');
 
 var LOCAL_FILE = process.env.COMMUNITY_LOCAL_FILE || path.join(__dirname, '..', 'tmp', 'community-posts.json');
-var META_COLUMNS = "id, kind, owner_key, author_name, title, description, stages, textbook, game_type, game_version, item_count, status, report_count, use_count, created_at, CASE WHEN kind IN ('contest', 'website', 'grant', 'development') THEN payload ELSE NULL END AS external_payload";
+var META_COLUMNS = "id, kind, owner_key, author_name, title, description, stages, textbook, game_type, game_version, item_count, status, report_count, use_count, created_at, CASE WHEN kind IN ('contest', 'website', 'grant', 'profdev') THEN payload ELSE NULL END AS external_payload";
 
 function useSql() { return Boolean(process.env.SQL_CONNECTION_STRING); }
 
 function fromRow(row, withPayload) {
   var post = {
-    id: row.id, kind: row.kind, ownerKey: row.owner_key, authorName: row.author_name, title: row.title,
+    id: row.id, kind: row.kind === 'profdev' ? 'development' : row.kind, ownerKey: row.owner_key, authorName: row.author_name, title: row.title,
     description: row.description || '', stages: String(row.stages || '').split(',').filter(Boolean), textbook: row.textbook || '',
     gameType: row.game_type || null, gameVersion: row.game_version || null, itemCount: row.item_count || 0,
     status: row.status, reportCount: row.report_count || 0, useCount: row.use_count || 0,
     createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at
   };
-  if (row.kind === 'contest' || row.kind === 'website' || row.kind === 'grant' || row.kind === 'development') {
+  if (row.kind === 'contest' || row.kind === 'website' || row.kind === 'grant' || post.kind === 'development') {
     var external = row.external_payload || row.payload;
     post.payload = typeof external === 'string' ? JSON.parse(external) : external;
   }
@@ -32,7 +32,7 @@ function fromRow(row, withPayload) {
 
 function toRow(post) {
   return {
-    id: post.id, kind: post.kind, owner_key: post.ownerKey, author_name: post.authorName, title: post.title,
+    id: post.id, kind: post.kind === 'development' ? 'profdev' : post.kind, owner_key: post.ownerKey, author_name: post.authorName, title: post.title,
     description: post.description || null, stages: (post.stages || []).join(','), textbook: post.textbook || null,
     game_type: post.gameType || null, game_version: post.gameVersion || null, item_count: post.itemCount || 0,
     payload: JSON.stringify(post.payload), status: post.status === 'pending' ? 'pending' : 'live', report_count: 0, use_count: 0, created_at: new Date().toISOString()
