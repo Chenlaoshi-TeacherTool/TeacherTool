@@ -55,7 +55,7 @@
     <div class="community-filters">
       <div class="community-filter-row"><span class="community-filter-label"><%= t('community.filterType') %></span>
         <a class="chip<%= !result.kind ? ' is-on' : '' %>" href="<%- link({ kind: '' }) %>"<%- !result.kind ? ' aria-current="true"' : '' %>><%= t('community.all') %></a>
-        <% ['game', 'wordlist', 'website', 'contest', 'grant'].forEach(function(kind) { %>
+        <% ['game', 'wordlist', 'website', 'contest', 'grant', 'development'].forEach(function(kind) { %>
         <a class="chip community-kind kind-<%= kind %><%= result.kind === kind ? ' is-on' : '' %>" href="<%- link({ kind: kind }) %>"<%- result.kind === kind ? ' aria-current="true"' : '' %>><%= community.kindLabel(kind, lang) %></a>
         <% }); %>
       </div>

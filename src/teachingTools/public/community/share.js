@@ -13,7 +13,7 @@
   function updateKind() {
     var kind = $('shareKind').value;
     if (kind === 'website') { window.location.href = '/community/websites/new'; return; }
-    var external = kind === 'contest' || kind === 'website' || kind === 'grant';
+    var external = kind === 'contest' || kind === 'website' || kind === 'grant' || kind === 'development';
     $('shareWords').hidden = kind !== 'wordlist';
     $('shareGame').hidden = kind !== 'game' || !gameId;
     $('shareGameHelp').hidden = kind !== 'game' || Boolean(gameId);
@@ -61,7 +61,7 @@
       stages: Array.prototype.map.call(document.querySelectorAll('input[name="stages"]:checked'), function (box) { return box.value; })
     };
     body.kind = $('shareKind').value;
-    if (body.kind === 'contest' || body.kind === 'website' || body.kind === 'grant') {
+    if (body.kind === 'contest' || body.kind === 'website' || body.kind === 'grant' || body.kind === 'development') {
       body.url = $('shareUrl').value.trim();
       if (body.kind === 'grant') {
         body.funder = $('shareFunder').value.trim();
@@ -134,7 +134,7 @@
       $('shareWordsText').addEventListener('input', updateCount);
       updateCount();
     }
-    if (!gameId && ['contest', 'website', 'grant'].includes(params.get('kind'))) $('shareKind').value = params.get('kind');
+    if (!gameId && ['contest', 'website', 'grant', 'development'].includes(params.get('kind'))) $('shareKind').value = params.get('kind');
     $('shareKind').addEventListener('change', updateKind);
     updateKind();
     $('shareTextbook').addEventListener('change', function () {

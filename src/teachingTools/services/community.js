@@ -52,9 +52,9 @@ var GAME_TYPES = {
   'maze-generator': { zh: '迷宫', en: 'Maze', icon: '🧭', tool: '/teaching-tools/maze-generator', templateEditor: true, templateOnly: true, printable: true }
 };
 
-var KINDS = ['wordlist', 'game', 'contest', 'website', 'grant'];
+var KINDS = ['wordlist', 'game', 'contest', 'website', 'grant', 'development'];
 // Kinds that link to another site and wait for review before they go live.
-var EXTERNAL_KINDS = ['contest', 'website', 'grant'];
+var EXTERNAL_KINDS = ['contest', 'website', 'grant', 'development'];
 
 // Today's date in Los Angeles (YYYY-MM-DD), used for registration and application deadlines.
 function today(now) {
@@ -86,7 +86,7 @@ function cleanExternal(body) {
 }
 
 function kindLabel(kind, lang) {
-  var labels = { wordlist: ['Vocabulary & materials', '词汇与材料'], game: ['Classroom games', '课堂游戏'], contest: ['Competitions & events', '比赛与活动'], website: ['Teaching websites', '教学网站'], grant: ['Teacher grants', '教师资助'] };
+  var labels = { wordlist: ['Vocabulary & materials', '词汇与材料'], game: ['Classroom games', '课堂游戏'], contest: ['Competitions & events', '比赛与活动'], website: ['Teaching websites', '教学网站'], development: ['Professional development', '专业发展'], grant: ['Teacher grants', '教师资助'] };
   return labels[kind] ? labels[kind][lang === 'zh' ? 1 : 0] : '';
 }
 
