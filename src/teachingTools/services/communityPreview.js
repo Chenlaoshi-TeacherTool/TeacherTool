@@ -14,6 +14,7 @@ var form = require('./games/formTemplateGame');
 var HAN = /[㐀-鿿]/;
 var TONE = /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]/i;
 var MAX = { grid: 16, cards: 6, sheet: 4, tiles: 8 };
+var MAX_LARGE = { grid: 25, cards: 12, sheet: 8, tiles: 12 };
 
 var STYLE = {
   wordlist: 'cards',
@@ -113,17 +114,38 @@ function boardPreview(payload) {
   return { style: 'board', svg: svg.replace(/^<svg class="bg-svg"([^>]*?) style="[^"]*"/, '<svg class="cp-svg"$1 focusable="false"'), items: [] };
 }
 
-function build(post, payload) {
+// Every word or sentence in the post, in order (for the detail page list).
+function rawItems(post, payload, style, limit) {
+  var type = post.kind === 'wordlist' ? 'wordlist' : post.gameType;
+  var items;
+  if (post.kind === 'wordlist') items = Array.isArray(payload) ? payload : [];
+  else if (type === 'board-games') items = Array.isArray(payload.words) ? payload.words : [];
+  else if (form.TYPES.includes(type) && payload.fields) items = fromText(payload.fields[payload.main], style);
+  else items = fromGame(payload, limit);
+  return items.filter(function (item) { return item && typeof item.zh === 'string' && item.zh.trim(); }).slice(0, limit);
+}
+
+function list(post, payload) {
+  if (!payload || (post.kind !== 'wordlist' && post.kind !== 'game')) return [];
+  var type = post.kind === 'wordlist' ? 'wordlist' : post.gameType;
+  return rawItems(post, payload, STYLE[type] || 'sheet', 200).map(function (item) {
+    var zh = clip(item.zh, 60);
+    var py = clip(item.py, 60);
+    if (!py && Array.from(zh).length <= 6) {
+      try { py = pinyin(zh); } catch (error) { py = ''; }
+    }
+    return { zh: zh, py: py, en: clip(item.en, 80) };
+  });
+}
+
+// options.large: the bigger picture on the post's own page.
+function build(post, payload, options) {
   if (post.kind === 'game' && post.gameType === 'board-games' && payload) return boardPreview(payload);
   if (!payload || (post.kind !== 'wordlist' && post.kind !== 'game')) return null;
   var type = post.kind === 'wordlist' ? 'wordlist' : post.gameType;
   var style = STYLE[type] || 'sheet';
-  var limit = MAX[style];
-  var items;
-  if (post.kind === 'wordlist') items = Array.isArray(payload) ? payload.slice(0, limit) : [];
-  else if (form.TYPES.includes(type) && payload.fields) items = fromText(payload.fields[payload.main], style);
-  else items = fromGame(payload, limit);
-  items = items.filter(function (item) { return item && item.zh; }).slice(0, limit).map(function (item) {
+  var limit = (options && options.large ? MAX_LARGE : MAX)[style];
+  var items = rawItems(post, payload, style, limit).map(function (item) {
     var zh = clip(item.zh, style === 'sheet' ? 24 : 8);
     var py = clip(item.py, 24);
     if (!py && style !== 'sheet' && style !== 'grid' && zh.length <= 6) {
@@ -134,4 +156,4 @@ function build(post, payload) {
   return items.length ? { style: style, items: items } : null;
 }
 
-module.exports = { build: build, splitLine: splitLine };
+module.exports = { build: build, list: list, splitLine: splitLine };

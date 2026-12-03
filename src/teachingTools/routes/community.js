@@ -149,8 +149,21 @@ function create(options) {
       var me = owner(req);
       var mine = Boolean(me && post && post.ownerKey === me);
       if (!post || (post.status !== 'live' && !mine)) return next();
+      var bigPreview = null, items = [], others = [], otherPreviews = {};
+      try {
+        bigPreview = previews.build(post, post.payload, { large: true });
+        items = previews.list(post, post.payload);
+      } catch (error) { bigPreview = null; }
+      if (post.status === 'live') {
+        try {
+          others = (await livePosts()).filter(function (other) {
+            return other.ownerKey === post.ownerKey && other.id !== post.id && (other.kind === 'wordlist' || other.kind === 'game');
+          }).slice(0, 4);
+          otherPreviews = await attachPreviews(others);
+        } catch (error) { others = []; }
+      }
       res.render('community/detail', Object.assign({
-        title: post.title, post: post, mine: mine,
+        title: post.title, post: post, mine: mine, bigPreview: bigPreview, items: items, others: others, cardPreviews: otherPreviews,
         wordsText: post.kind === 'wordlist' ? community.wordsAsText(post.payload) : '',
         game: post.kind === 'game' ? community.GAME_TYPES[post.gameType] || null : null
       }, viewHelpers(res)));

@@ -1,0 +1,10 @@
+<%# Activity picture for a community post. Locals: pv (services/communityPreview.js), post, game, large. %>
+<% var cols = pv.style === 'grid' ? (pv.items.length > 16 ? 5 : pv.items.length > 9 ? 4 : 3) : 0; %>
+<div class="cp is-<%= pv.style %><%= typeof large !== 'undefined' && large ? ' is-large' : '' %>" aria-hidden="true">
+  <% if (pv.style === 'board') { %><%- pv.svg %>
+  <% } else if (pv.style === 'grid') { %><div class="cp-grid" style="--cols: <%= cols %>"><% for (var gi = 0; gi < cols * cols; gi++) { var cell = pv.items[gi % pv.items.length]; %><span><%= cell.zh %></span><% } %></div>
+  <% } else if (pv.style === 'sheet') { %><ol class="cp-lines"><% pv.items.forEach(function (item) { %><li><span class="cp-zh"><%= item.zh %></span><% if (item.en) { %><span class="cp-en"><%= item.en %></span><% } %><i></i></li><% }) %></ol>
+  <% } else if (pv.style === 'tiles') { %><div class="cp-tiles"><% pv.items.forEach(function (item) { %><span><% if (item.py) { %><small class="cp-py"><%= item.py %></small><% } %><b><%= item.zh %></b></span><% }) %></div>
+  <% } else { %><div class="cp-cards"><% pv.items.forEach(function (item) { %><span><% if (item.py) { %><small class="cp-py"><%= item.py %></small><% } %><b><%= item.zh %></b><% if (item.en) { %><small class="cp-en"><%= item.en %></small><% } %></span><% }) %></div><% } %>
+  <span class="cp-label"><%= game ? gameLabel(post.gameType) : (lang === 'zh' ? '词表' : 'Word list') %></span>
+</div>

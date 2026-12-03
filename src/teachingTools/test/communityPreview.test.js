@@ -51,3 +51,13 @@ test('board games show the real board, drawn from the saved settings', () => {
   assert.ok(!evil.svg.includes('<b>'));
   assert.throws(() => preview.build({ kind: 'game', gameType: 'board-games' }, { board: 'ladder', words: [{ zh: '猫' }] }), { status: 400 });
 });
+
+test('the full list keeps every item and fills in missing pinyin', () => {
+  const words = Array.from({ length: 30 }, (_, i) => ({ zh: '词' + String.fromCharCode(0x4e00 + i), py: '', en: 'w' + i }));
+  const all = preview.list({ kind: 'game', gameType: 'board-games' }, { board: 'ladder', words });
+  assert.equal(all.length, 30);
+  assert.ok(all[0].py);
+  const large = preview.build({ kind: 'wordlist' }, words, { large: true });
+  assert.equal(large.items.length, 12);
+  assert.deepEqual(preview.list({ kind: 'website' }, { url: 'x' }), []);
+});

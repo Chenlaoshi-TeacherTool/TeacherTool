@@ -5,7 +5,8 @@
   <title><%= post.title %> - <%= t('community.pageTitle') %></title>
   <%- include('../partials/seo', { pageDescription: (post.description || post.title) + ' · Shared by a teacher in the Chen Laoshi teacher community.' }) %>
   <link rel="stylesheet" href="/stylesheets/site-theme.css"><link rel="stylesheet" href="/stylesheets/content-pages.css">
-  <link rel="stylesheet" href="/community/community.css?v=grant1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/community/community.css?v=preview4">
   <% if (game) { %><link rel="stylesheet" href="/shared/game-sharing.css"><% } %>
 </head>
 <body class="community-page">
@@ -14,6 +15,9 @@
 
     <article class="community-post" id="communityPost" data-id="<%= post.id %>" data-kind="<%= post.kind %>"
       data-title="<%= post.title %>" data-game-type="<%= post.gameType || '' %>" data-game-version="<%= post.gameVersion || '' %>">
+      <div class="community-detail-top<%= bigPreview ? ' has-visual' : '' %>">
+      <% if (bigPreview) { %><div class="community-detail-visual"><%- include('preview', { pv: bigPreview, post: post, game: game, large: true }) %></div><% } %>
+      <div class="community-detail-info">
       <% if (post.status !== 'live') { %><p class="community-hidden-note"><%= t(post.status === 'pending' ? 'community.pendingNote' : 'community.hiddenNote') %></p><% } %>
       <span class="community-card-type <%= game ? 'is-game' : 'is-list' %>">
         <span aria-hidden="true"><%= game ? game.icon : post.kind === 'contest' ? '🏆' : post.kind === 'website' ? '🌐' : post.kind === 'grant' ? '💰' : '📝' %></span> <%= game ? gameLabel(post.gameType) : community.kindLabel(post.kind, lang) %>
@@ -69,13 +73,32 @@
           <h2><%= t('community.useTitle') %></h2>
           <div class="community-actions">
             <% if (!game.templateOnly) { %><button class="btn" type="button" data-action="link"><%= t('community.makeStudentLink') %></button><% } %>
-            <a class="btn btn-secondary" href="<%= game.tool + (game.templateEditor && post.status === 'live' ? '?template=' + encodeURIComponent(post.id) : '') %>"><%= t('community.openTool') %></a>
+            <a class="btn<%= game.templateOnly ? '' : ' btn-secondary' %>" href="<%= game.tool + (game.templateEditor && post.status === 'live' ? '?template=' + encodeURIComponent(post.id) : '') %>"><%= game.templateEditor && post.status === 'live' ? (lang === 'zh' ? '用这份内容 · 在工具里打开' : 'Use this · open in the tool') : t('community.openTool') %></a>
           </div>
           <p class="community-use-help"><%= game.printable ? (lang === 'zh' ? '在工具里打开这份内容，可以改词、调整设置，再打印或下载。' : 'Opens these words and settings in the tool. Edit them, then print or download.') : game.templateOnly ? (lang === 'zh' ? '打开模板后，可调整设置并开始新一局。' : 'Open the template to adjust the settings and start a new game.') : t('community.gameHelp') %></p>
           <p class="community-status" id="communityStatus" role="status" aria-live="polite"></p>
         </section>
         <% if (!game.templateOnly) { %><script type="application/json" id="communityGame"><%- JSON.stringify(post.payload).replace(/</g, '\\u003c') %></script><% } %>
       <% } %>
+
+      <% if (game && items.length) { %>
+        <section class="community-items">
+          <h2><%= lang === 'zh' ? '包含 ' + items.length + ' 个词句' : items.length + ' words and sentences' %></h2>
+          <ol class="community-item-list">
+            <% items.slice(0, 8).forEach(function (item) { %><li><span lang="zh"><%= item.zh %></span><% if (item.py) { %> <span class="community-item-py"><%= item.py %></span><% } %><% if (item.en) { %> <span class="community-item-en">· <%= item.en %></span><% } %></li><% }) %>
+          </ol>
+          <% if (items.length > 8) { %>
+          <details class="community-item-more">
+            <summary><%= lang === 'zh' ? '展开全部' : 'Show all' %></summary>
+            <ol class="community-item-list" start="9">
+              <% items.slice(8).forEach(function (item) { %><li><span lang="zh"><%= item.zh %></span><% if (item.py) { %> <span class="community-item-py"><%= item.py %></span><% } %><% if (item.en) { %> <span class="community-item-en">· <%= item.en %></span><% } %></li><% }) %>
+            </ol>
+          </details>
+          <% } %>
+        </section>
+      <% } %>
+      </div>
+      </div>
 
       <footer class="community-post-foot">
         <% if (mine) { %>
@@ -84,6 +107,17 @@
         <button class="text-button" type="button" data-action="report"><%= t('community.report') %></button>
       </footer>
     </article>
+
+    <% if (others.length) { %>
+    <section class="community-more">
+      <h2><%= lang === 'zh' ? post.authorName + ' 的其他分享' : 'More from ' + post.authorName %></h2>
+      <ul class="community-grid">
+        <% others.forEach(function (other) { %>
+        <li class="community-card kind-<%= other.kind %>"><%- include('card', { post: other, game: other.kind === 'game' ? community.GAME_TYPES[other.gameType] : null }) %></li>
+        <% }) %>
+      </ul>
+    </section>
+    <% } %>
   </div></main>
   <script>
     window.COMMUNITY_TEXT = <%- JSON.stringify({
