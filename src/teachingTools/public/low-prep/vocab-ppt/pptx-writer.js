@@ -13,7 +13,11 @@
  *          paras?: [{ align?: 'l'|'ctr'|'r', spaceBefore?: pt, runs: [{ t, font: 'zh'|'py'|'en', size (pt), bold?, italic?, color? }] }],
  *          anchor?: 't'|'ctr'|'b', inset?: inches,
  *          data?: Uint8Array, ext?: 'png'|'jpeg' (images),
- *          anims?: [{ step: 1-based click number, fx: 'appear'|'fade'|'fly'|'disappear'|'fadeOut' }] }
+ *          anims?: [{ step: 1-based click number, fx: 'appear'|'fade'|'fly'|'disappear'|'fadeOut'|'teeter'|'fall',
+ *                   dur?: ms (fall), delay?: ms after the click,
+ *                   rise?: inches the fall starts above the end (same for every part of one apple) }] }
+ *          'teeter' rocks a picture (the tree shakes); 'fall' drops it from above the slide to its
+ *          own position, which may lie below the slide so it falls right through.
  * Fonts: { zh, py, en } typeface names.
  */
 (function (root) {
@@ -129,7 +133,9 @@
     fade: { id: 10, cls: 'entr', sub: 0 },
     fly: { id: 2, cls: 'entr', sub: 4 },
     disappear: { id: 1, cls: 'exit', sub: 0 },
-    fadeOut: { id: 10, cls: 'exit', sub: 0 }
+    fadeOut: { id: 10, cls: 'exit', sub: 0 },
+    teeter: { id: 32, cls: 'emph', sub: 0 },
+    fall: { id: 2, cls: 'entr', sub: 1 }
   };
 
   function timing(effects) {
@@ -145,8 +151,8 @@
     function fadeFx(spid, dir) {
       return '<p:animEffect transition="' + dir + '" filter="fade"><p:cBhvr><p:cTn id="' + next() + '" dur="500"/>' + tgt(spid) + '</p:cBhvr></p:animEffect>';
     }
-    function animProp(spid, attr, from, to) {
-      return '<p:anim calcmode="lin" valueType="num"><p:cBhvr additive="base"><p:cTn id="' + next() + '" dur="500" fill="hold"/>' + tgt(spid) +
+    function animProp(spid, attr, from, to, dur) {
+      return '<p:anim calcmode="lin" valueType="num"><p:cBhvr additive="base"><p:cTn id="' + next() + '" dur="' + (dur || 500) + '" fill="hold"/>' + tgt(spid) +
         '<p:attrNameLst><p:attrName>' + attr + '</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst>' +
         '<p:tav tm="0"><p:val><p:strVal val="' + from + '"/></p:val></p:tav><p:tav tm="100000"><p:val><p:strVal val="' + to + '"/></p:val></p:tav></p:tavLst></p:anim>';
     }
@@ -154,6 +160,11 @@
       switch (e.fx) {
         case 'fade': return setVis(e.spid, 'visible') + fadeFx(e.spid, 'in');
         case 'fly': return setVis(e.spid, 'visible') + animProp(e.spid, 'ppt_x', '#ppt_x', '#ppt_x') + animProp(e.spid, 'ppt_y', '1+#ppt_h/2', '#ppt_y');
+        case 'fall': return setVis(e.spid, 'visible') + animProp(e.spid, 'ppt_x', '#ppt_x', '#ppt_x', e.dur || 2000) + animProp(e.spid, 'ppt_y', e.rise ? '#ppt_y-' + (e.rise / 7.5).toFixed(4) : '0-#ppt_h/2', '#ppt_y', e.dur || 2000);
+        case 'teeter': return [[0, 100, 120000], [200, 200, -240000], [400, 200, 240000], [600, 200, -240000], [800, 200, 120000]].map(function (r) {
+          return '<p:animRot by="' + r[2] + '"><p:cBhvr><p:cTn id="' + next() + '" dur="' + r[1] + '" fill="hold"><p:stCondLst><p:cond delay="' + r[0] + '"/></p:stCondLst></p:cTn>' +
+            tgt(e.spid) + '<p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>';
+        }).join('');
         case 'disappear': return setVis(e.spid, 'hidden');
         case 'fadeOut': return fadeFx(e.spid, 'out') + setVis(e.spid, 'hidden', 499);
         default: return setVis(e.spid, 'visible');
@@ -169,7 +180,7 @@
         var p = PRESET[e.fx] || PRESET.appear;
         var id = next();
         return '<p:par><p:cTn id="' + id + '" presetID="' + p.id + '" presetClass="' + p.cls + '" presetSubtype="' + p.sub + '" fill="hold" grpId="' + e.grpId + '" nodeType="' + (i === 0 ? 'clickEffect' : 'withEffect') + '">' +
-          '<p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>' + behaviours(e) + '</p:childTnLst></p:cTn></p:par>';
+          '<p:stCondLst><p:cond delay="' + (e.delay || 0) + '"/></p:stCondLst><p:childTnLst>' + behaviours(e) + '</p:childTnLst></p:cTn></p:par>';
       }).join('');
       return '<p:par><p:cTn id="' + outer + '" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst>' +
         '<p:par><p:cTn id="' + inner + '" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>' + body + '</p:childTnLst></p:cTn></p:par>' +
@@ -208,7 +219,7 @@
       var groups = 0;
       // A picture without data is left out, so it must not get an animation either.
       if (xml) (el.anims || []).forEach(function (a) {
-        effects.push({ spid: id, step: a.step, fx: a.fx, grpId: groups, isSp: el.type !== 'image' });
+        effects.push({ spid: id, step: a.step, fx: a.fx, dur: a.dur, delay: a.delay, rise: a.rise, grpId: groups, isSp: el.type !== 'image' });
         groups += 1;
       });
       return xml;

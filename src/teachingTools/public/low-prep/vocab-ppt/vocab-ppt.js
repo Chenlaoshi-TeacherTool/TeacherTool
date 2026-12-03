@@ -24,6 +24,7 @@
     'game-missing': ["Game · What's Missing?", "游戏 · What's Missing?"],
     'game-reveal': ['Game · Question-mark reveal', '游戏 · 问号揭晓'],
     'game-fly': ['Game · Flying cards', '游戏 · 词卡飞入'],
+    'game-apple': ['Game · Apple drop', '游戏 · 苹果树上掉单词'],
     strokes: ['Stroke order & notes', '笔顺与笔记']
   };
 
@@ -45,7 +46,8 @@
         review: { showPy: false, showEn: false },
         'game-missing': { rounds: 2, showPy: false, seed: 7 },
         'game-reveal': { order: 'seq', showPy: false, showEn: false },
-        'game-fly': { showPy: false, showEn: false }
+        'game-fly': { showPy: false, showEn: false },
+        'game-apple': { speed: 'normal', blanks: true, review: true, showPy: false, seed: 7 }
       },
       fonts: { zh: 'KaiTi', py: 'Andika' }
     };
@@ -270,13 +272,24 @@
   /** Emoji pictures for the deck: the SVG for the preview, a PNG drawn from it for the .pptx. */
   function emojiImages() {
     var out = {};
-    if (!state.emojiOn || !window.ChenEmoji) return out;
-    state.words.forEach(function (w) {
+    if (!window.ChenEmoji) return out;
+    if (state.emojiOn) state.words.forEach(function (w) {
       if (!w.hex || w.emojiBy === 'none') return;
       var e = emojiImgs[w.hex] = emojiImgs[w.hex] || { src: window.ChenEmoji.svgUrl(w.hex) };
       out[w.hex] = e;
     });
+    if (appleOn()) [Deck.TREE_HEX, Deck.APPLE_HEX].forEach(function (hex) {
+      out[hex] = emojiImgs[hex] = emojiImgs[hex] || { src: window.ChenEmoji.svgUrl(hex), size: hex === Deck.TREE_HEX ? 1024 : 480 };
+    });
     return out;
+  }
+
+  function appleOn() { return state.modules.some(function (m) { return m.on && m.key === 'game-apple'; }); }
+
+  /** The apple game draws OpenMoji's tree and apple even when word emoji are off. */
+  function ensureGameArt() {
+    if (!appleOn() || window.ChenEmoji) return Promise.resolve();
+    return loadScript('/shared/emoji-core.js?v=svg-png-1').then(function () { schedule(); }, function () {});
   }
 
   function rasterize(hex) {
@@ -287,8 +300,8 @@
       img.crossOrigin = 'anonymous';
       img.onload = function () {
         var c = document.createElement('canvas');
-        c.width = c.height = 480;
-        c.getContext('2d').drawImage(img, 0, 0, 480, 480);
+        c.width = c.height = e.size || 480;
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         c.toBlob(function (blob) {
           if (!blob) { reject(new Error('png')); return; }
           blob.arrayBuffer().then(function (buf) { e.data = new Uint8Array(buf); resolve(); }, reject);
@@ -298,7 +311,7 @@
       img.src = e.src;
     }).catch(function () {
       // Fall back to OpenMoji's small PNG rather than leaving the picture out.
-      return window.ChenEmoji.fetchPng(hex, 480).then(function (data) { if (data) e.data = data; else e.promise = null; });
+      return window.ChenEmoji.fetchPng(hex, e.size || 480).then(function (data) { if (data) e.data = data; else e.promise = null; });
     });
     return e.promise;
   }
@@ -423,6 +436,15 @@
         var o = opt(key).order || 'seq';
         return '<label class="vp-mini">' + T('Reveal order', '揭开顺序') + ' <select data-opt="game-reveal" data-field="order"><option value="seq"' + (o === 'seq' ? ' selected' : '') + '>' + T('1, 2, 3 …', '按编号 1、2、3……') + '</option><option value="random"' + (o === 'random' ? ' selected' : '') + '>' + T('Random', '随机') + '</option></select></label>' +
           checkbox(key, 'showPy', py, false) + checkbox(key, 'showEn', en, false) + '<p class="vp-note">' + T('Each click uncovers one card; uncovered words stay. 12 cards per slide.', '每点一次揭开一格，揭开的词保持可见。每页 12 格。') + '</p>';
+      }
+      case 'game-apple': {
+        var sp = opt(key).speed || 'normal';
+        return '<label class="vp-mini">' + T('Falling speed', '掉落速度') + ' <select data-opt="game-apple" data-field="speed">' +
+          [['fast', T('Fast', '快')], ['normal', T('Medium', '中')], ['slow', T('Slow', '慢')]].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === sp ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+          checkbox(key, 'blanks', T('Mix in blank apples (stay quiet!)', '混入空苹果（不出声！）'), true) +
+          checkbox(key, 'review', T('Last click: all the words under the tree', '最后一下：所有词落在树下复习'), true) +
+          checkbox(key, 'showPy', py, false) + '<button type="button" class="vp-link" data-reseed="game-apple">🔀 ' + T('Shuffle the order', '换一个顺序') + '</button>' +
+          '<p class="vp-note">' + T('Each click shakes the tree and one apple falls past the screen; read the word before it is gone. 8 words per slide.', '每点一次，树摇一摇，掉下一个苹果，穿过屏幕就不见了，要在它掉下去之前读出来。每页 8 个词。') + '</p>';
       }
       case 'game-fly': return checkbox(key, 'showPy', py, false) + checkbox(key, 'showEn', en, false) + '<p class="vp-note">' + T('Each click flies in one card; earlier cards stay. 12 cards per slide.', '每点一次飞入一张词卡，之前的留在原位。每页 12 张。') + '</p>';
       case 'strokes': return '<p class="vp-note">' + T('One slide per character in “Characters to write”: big character, numbered stroke steps and practice boxes.', '「练写字」里每个字一页：大字、编号笔顺和田字格。') + '</p>';
@@ -693,6 +715,13 @@
     var vis = Deck.visibleAt(el, step);
     var style = 'left:' + pct(el.x, Deck.SW) + ';top:' + pct(el.y, Deck.SH) + ';width:' + pct(el.w, Deck.SW) + ';height:' + pct(el.h, Deck.SH) + ';';
     if (!vis) style += 'visibility:hidden;';
+    var moving = step && (el.anims || []).filter(function (a) { return a.step === step && (a.fx === 'fall' || a.fx === 'teeter'); })[0];
+    var cls = '';
+    if (moving) {
+      cls = moving.fx === 'fall' ? ' vp-fall' : ' vp-teeter';
+      style += 'animation-delay:' + (moving.delay || 0) + 'ms;animation-duration:' + (moving.fx === 'fall' ? (moving.dur || 2000) : 1000) + 'ms;';
+      if (moving.fx === 'fall') style += '--vp-rise:' + (-(moving.rise || el.y + el.h) / Deck.SW * 100).toFixed(3) + 'cqw;';
+    }
     var fonts = fontsForDeck();
     if (el.type === 'line') {
       var ln = el.line || {};
@@ -700,7 +729,7 @@
       return '<div class="vp-el" style="' + style + (el.w ? 'border-top:' + b : 'border-left:' + b) + '"></div>';
     }
     if (el.type === 'image') {
-      return '<img class="vp-el" alt="" src="' + (el.src || '') + '" style="' + style + (el.line ? 'outline:1px solid #' + el.line.color + ';' : '') + '">';
+      return '<img class="vp-el' + cls + '" alt="" src="' + (el.src || '') + '" style="' + style + (el.line ? 'outline:1px solid #' + el.line.color + ';' : '') + '">';
     }
     if (el.fill) style += 'background:#' + el.fill + ';';
     if (el.line) style += 'border:' + cq(el.line.w || 1) + ' ' + (el.line.dash ? 'dashed' : 'solid') + ' #' + el.line.color + ';';
@@ -715,7 +744,7 @@
       }).join('');
       return '<div style="text-align:' + ({ l: 'left', r: 'right' }[p.align] || 'center') + ';line-height:' + (1.15 * (p.lineSpacing || 1)) + ';' + (p.spaceBefore ? 'margin-top:' + cq(p.spaceBefore) + ';' : '') + '">' + (runs || '&nbsp;') + '</div>';
     }).join('');
-    return '<div class="vp-el vp-tx" style="' + style + '">' + paras + '</div>';
+    return '<div class="vp-el vp-tx' + cls + '" style="' + style + '">' + paras + '</div>';
   }
 
   function slideHtml(slide, step) {
@@ -771,6 +800,7 @@
   function changed() {
     saveDraft();
     ensureStrokes();
+    ensureGameArt();
     schedule();
   }
 
@@ -859,8 +889,8 @@
     status(T('Building the PowerPoint…', '正在生成 PPT……'));
     var libs = [];
     if (!window.JSZip) libs.push(loadScript('/vendor/jszip.min.js'));
-    if (!window.VocabPptWriter) libs.push(loadScript('/low-prep/vocab-ppt/pptx-writer.js?v=4'));
-    Promise.all(libs).then(function () { return Promise.all([ensureStrokes(), pinyinFont(), ensureEmojiPngs()]); }).then(function (got) {
+    if (!window.VocabPptWriter) libs.push(loadScript('/low-prep/vocab-ppt/pptx-writer.js?v=5'));
+    Promise.all(libs).then(function () { return ensureGameArt(); }).then(function () { return Promise.all([ensureStrokes(), pinyinFont(), ensureEmojiPngs()]); }).then(function (got) {
       current = Deck.build(state, { strokeImages: strokeImages(), emojiImages: emojiImages() });
       return window.VocabPptWriter.buildPptx({ title: state.lessonTitle || 'Vocabulary', fonts: fontsForDeck(), slides: current.slides, embeddedFonts: got[1] ? [got[1]] : [] }, window.JSZip, 'blob');
     }).then(function (blob) {
@@ -882,6 +912,7 @@
   loadDraft();
   syncInputs();
   ensureStrokes();
+  ensureGameArt();
   render();
   if (state.emojiOn) emojiReady().then(function () { renderTables(); autoEmoji(); }, function () {});
 })();

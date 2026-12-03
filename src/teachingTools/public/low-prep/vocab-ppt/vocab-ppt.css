@@ -100,6 +100,12 @@
 .vp-tx { display: flex; flex-direction: column; overflow: hidden; word-break: break-word; }
 .vp-tx > div { white-space: pre-wrap; }
 img.vp-el { object-fit: contain; }
+/* 苹果树上掉单词 in the slide-show preview: the apple drops from above, the tree rocks. */
+.vp-fall { animation: vp-fall linear both; }
+@keyframes vp-fall { from { transform: translateY(var(--vp-rise)); } to { transform: none; } }
+.vp-teeter { animation: vp-teeter ease-in-out; }
+@keyframes vp-teeter { 0%, 100% { transform: none; } 15% { transform: rotate(2deg); } 40% { transform: rotate(-2deg); } 65% { transform: rotate(2deg); } 85% { transform: rotate(-1deg); } }
+@media (prefers-reduced-motion: reduce) { .vp-fall, .vp-teeter { animation: none; } }
 
 .vp-show { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; background: rgba(12, 24, 20, .92); }
 .vp-show[hidden] { display: none; }

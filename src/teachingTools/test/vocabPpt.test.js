@@ -95,6 +95,48 @@ test('games: missing word leaves and comes back, covers lift one per click, card
   assert.equal(Deck.steps(fly), F.words.length);
 });
 
+test('apple drop: each click shakes the tree and drops one apple through the slide; blanks mixed in; review last', async function () {
+  var png = { data: new Uint8Array([137, 80, 78, 71]) };
+  var imgs = {}; imgs[Deck.TREE_HEX] = png; imgs[Deck.APPLE_HEX] = png;
+  var data = familyData({ modules: only(['game-apple']), opts: { 'game-apple': { speed: 'fast' } } });
+  var deck = Deck.build(data, { emojiImages: imgs });
+  var slides = deck.slides;
+  assert.equal(slides.length, 2, '10 words → 8 + 2');
+  var s = slides[0];
+  var words = s.els.filter(function (e) { return /^Word /.test(e.name) && !/review/.test(e.name); });
+  var blanks = s.els.filter(function (e) { return /^Emoji apple blank/.test(e.name); });
+  assert.equal(words.length, 8);
+  assert.equal(blanks.length, 4);
+  assert.equal(Deck.steps(s), 8 + 4 + 1, 'one click per apple, plus the review');
+  var tree = s.els.find(function (e) { return e.name === 'Emoji tree'; });
+  assert.equal(tree.anims.length, 12);
+  assert.ok(tree.anims.every(function (a) { return a.fx === 'teeter'; }));
+  words.forEach(function (w) {
+    assert.ok(w.y >= Deck.SH, 'ends below the slide');
+    assert.equal(w.anims[0].fx, 'fall');
+    assert.equal(w.anims[0].dur, 1400);
+    var pic = s.els.find(function (e) { return e.name === 'Emoji apple ' + w.name.slice(5); });
+    assert.equal(pic.anims[0].step, w.anims[0].step, 'apple and word fall together');
+    assert.equal(pic.anims[0].rise, w.anims[0].rise);
+  });
+  assert.ok(s.els.some(function (e) { return e.name === 'Emoji credit'; }));
+  var noBlanks = Deck.build(familyData({ modules: only(['game-apple']), opts: { 'game-apple': { blanks: false, review: false } } }), { emojiImages: imgs });
+  assert.equal(Deck.steps(noBlanks.slides[0]), 8);
+  // Without the pictures it still makes apples out of shapes.
+  var plain = Deck.build(data).slides[0];
+  assert.ok(plain.els.some(function (e) { return e.name === 'Tree' && e.anims.length === 12; }));
+
+  var buf = await Writer.buildPptx({ title: 't', slides: slides }, JSZip, 'nodebuffer');
+  var zip = await JSZip.loadAsync(buf);
+  var xml = await zip.file('ppt/slides/slide1.xml').async('string');
+  assert.equal((xml.match(/nodeType="clickEffect"/g) || []).length, 13);
+  assert.equal((xml.match(/presetID="32" presetClass="emph"/g) || []).length, 12);
+  assert.ok(/<p:animRot by="120000">/.test(xml));
+  assert.ok(/<p:cond delay="500"\/>/.test(xml), 'apple falls after the shake starts');
+  assert.ok(/dur="1400"/.test(xml));
+  assert.ok(/#ppt_y-1\.\d+/.test(xml), 'falls from above the slide');
+});
+
 test('crowded review stays one slide with a warning; missing stroke data keeps the practice slide', function () {
   var words = [];
   for (var i = 0; i < 26; i++) words.push({ zh: '词' + i });

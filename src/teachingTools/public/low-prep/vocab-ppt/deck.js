@@ -27,6 +27,7 @@
     { key: 'game-missing', group: 'games' },
     { key: 'game-reveal', group: 'games' },
     { key: 'game-fly', group: 'games' },
+    { key: 'game-apple', group: 'games' },
     { key: 'strokes', group: 'strokes' }
   ];
 
@@ -567,6 +568,85 @@
     });
   }
 
+  /* 苹果树上掉单词: each click shakes the tree and one apple falls past the screen; read it before it's gone.
+     Blank apples mixed in: stay quiet. A last click lays all the words out under the tree. */
+  var TREE_HEX = '1F333';
+  var APPLE_HEX = '1F34E';
+  var FALL_MS = { fast: 1400, normal: 2200, slow: 3200 };
+
+  function apples(d, o, ctx) {
+    var show = { py: !!o.showPy, en: false };
+    var rnd = seeded((o.seed || 7) + 23);
+    var imgs = (ctx && ctx.emojiImages) || {};
+    var tree = imgs[TREE_HEX] && (imgs[TREE_HEX].data || imgs[TREE_HEX].src) ? imgs[TREE_HEX] : null;
+    var apple = imgs[APPLE_HEX] && (imgs[APPLE_HEX].data || imgs[APPLE_HEX].src) ? imgs[APPLE_HEX] : null;
+    var dur = FALL_MS[o.speed] || FALL_MS.normal;
+    var A = 2.1;
+    var lanes = [];
+    for (var lx = 0.5; lx <= SW - A - 0.5; lx += 1.15) lanes.push(lx);
+
+    function appleEls(w, x, y, size, name, anims) {
+      var els = [];
+      if (apple) els.push({ type: 'image', x: x, y: y, w: size, h: size, data: apple.data, ext: 'png', src: apple.src, name: 'Emoji apple ' + name, descr: 'apple', anims: anims });
+      if (!w) {
+        if (!apple) els.push(box(x + size * 0.1, y + size * 0.14, size * 0.8, size * 0.78, { shape: 'ellipse', fill: 'D93A2B', name: 'Apple ' + name, anims: anims }));
+        return els;
+      }
+      // The word sits on the body of the apple, below the stalk and leaf.
+      var cell = { w: size * 0.72, h: size * 0.56 };
+      var paras = cardParas(w, cell, show, { zh: 'FFFFFF', py: 'FFF4D6' });
+      els.push(text(x + size * 0.14, y + size * 0.3, cell.w, cell.h, paras, apple
+        ? { inset: 0, name: 'Word ' + name, anims: anims && anims.slice() }
+        : { shape: 'ellipse', fill: 'D93A2B', inset: 0, name: 'Word ' + name, anims: anims && anims.slice() }));
+      return els;
+    }
+
+    return chunk(d.words, 8).map(function (group, gi) {
+      var els = [box(0, 6.85, SW, 0.65, { fill: 'A8CF84', name: 'Grass' })];
+      els.push(text(0.4, 0.3, 2.6, 0.5, [para(mix('游戏 Game', 16, 'FFFFFF', { bold: true }))], { shape: 'roundRect', radius: 0.5, fill: C.gold, inset: 0.04, name: 'Tag' }));
+      els.push(text(0.4, 0.9, 3.4, 1.2, [para(mix('苹果树上掉单词', 30, C.dark, { bold: true }), 'l'), para(mix('Apple drop' + (gi ? ' (' + (gi + 1) + ')' : ''), 18, C.muted), 'l')], { anchor: 't', name: 'Title' }));
+      els.push(text(10.0, 0.3, 2.95, 1.3, [para(mix('点一下，掉一个苹果', 15, C.muted), 'r'), para(mix('快读出来！', 15, C.muted), 'r')].concat(o.blanks !== false ? [para(mix('空苹果：不出声！', 15, C.red), 'r')] : []), { anchor: 't', inset: 0.02, name: 'How to play' }));
+      // OpenMoji's tree is drawn big, its trunk standing on the grass.
+      var T = 7.8;
+      var tx = (SW - T) / 2;
+      var ty = -0.16;
+      var teeter = [];
+      if (tree) {
+        els.push({ type: 'image', x: tx, y: ty, w: T, h: T, data: tree.data, ext: 'png', src: tree.src, name: 'Emoji tree', descr: 'tree', anims: teeter });
+        // A few apples still hanging in the leaves.
+        if (apple) [[0.25, 0.22], [0.47, 0.13], [0.68, 0.2], [0.36, 0.38], [0.6, 0.4]].forEach(function (pos, i) {
+          els.push({ type: 'image', x: tx + T * pos[0], y: ty + T * pos[1], w: 0.75, h: 0.75, data: apple.data, ext: 'png', src: apple.src, name: 'Emoji apple on the tree ' + (i + 1), descr: 'apple' });
+        });
+      }
+      else {
+        els.push(box(SW / 2 - 0.45, 3.6, 0.9, 3.4, { fill: '8A5A3B', name: 'Trunk' }));
+        els.push(box(tx + 0.6, 0.3, T - 1.2, 4.2, { shape: 'ellipse', fill: '5FA34A', name: 'Tree', anims: teeter }));
+      }
+      // Blank apples (about one for every two words) are mixed in at random.
+      var drops = group.map(function (w) { return w; });
+      if (o.blanks !== false) for (var b = 0; b < Math.max(1, Math.round(group.length / 2)); b++) drops.push(null);
+      drops = shuffled(drops, rnd);
+      var lastLane = -1;
+      drops.forEach(function (w, k) {
+        var lane;
+        do { lane = Math.floor(rnd() * lanes.length); } while (lanes.length > 2 && Math.abs(lane - lastLane) < 2);
+        lastLane = lane;
+        teeter.push({ step: k + 1, fx: 'teeter' });
+        // The apple ends below the slide, so it falls right through and is gone.
+        els = els.concat(appleEls(w, lanes[lane], SH + 0.25, A, w ? w.zh : 'blank ' + (k + 1), [{ step: k + 1, fx: 'fall', dur: dur, delay: 500, rise: SH + 0.25 + A + 0.1 }]));
+      });
+      if (o.review !== false) {
+        var n = group.length;
+        var s = Math.min(1.75, (SW - 0.8) / n - 0.12);
+        var x0 = (SW - (n * s + (n - 1) * 0.12)) / 2;
+        group.forEach(function (w, i) {
+          els = els.concat(appleEls(w, x0 + i * (s + 0.12), 7.0 - s, s, w.zh + ' (review)', [{ step: drops.length + 1, fx: 'fade' }]));
+        });
+      }
+      return withCredit({ module: 'game-apple', label: '苹果树上掉单词' + (gi ? ' ' + (gi + 1) : ''), els: els.concat(footer(d.lessonTitle)) });
+    });
+  }
+
   function tianzige(x, y, s, name, charText, charColor, fonts) {
     var els = [box(x, y, s, s, { fill: 'FFFFFF', line: { color: C.grid, w: 2 }, name: name })];
     els.push(line(x + s / 2, y, x + s / 2, y + s, C.gridSoft, 1, 'dash'));
@@ -611,7 +691,7 @@
 
   var BUILDERS = {
     cover: cover, 'dn-radical': radical, 'dn-copy': copy, 'dn-picture': picture, 'dn-partner': partner, 'dn-writing': writing,
-    'new-words': newWords, review: review, 'game-missing': missing, 'game-reveal': reveal, 'game-fly': fly, strokes: strokes
+    'new-words': newWords, review: review, 'game-missing': missing, 'game-reveal': reveal, 'game-fly': fly, 'game-apple': apples, strokes: strokes
   };
 
   function normalize(data) {
@@ -697,7 +777,7 @@
   };
 
   var api = {
-    FAMILY: FAMILY,
+    FAMILY: FAMILY, TREE_HEX: TREE_HEX, APPLE_HEX: APPLE_HEX,
     MODULES: MODULES, DEFAULT_INSTR: DEFAULT_INSTR, SW: SW, SH: SH,
     parseLine: parseLine, parseList: parseList, mergeWords: mergeWords, extractChars: extractChars, syllables: syllables,
     splitOptions: splitOptions, fit: fit, build: build, steps: steps, visibleAt: visibleAt
