@@ -137,6 +137,54 @@ test('apple drop: each click shakes the tree and drops one apple through the sli
   assert.ok(/#ppt_y-1\.\d+/.test(xml), 'falls from above the slide');
 });
 
+test('claw machine: three prizes, buttons are triggers, the right one carries its prize to the box', async function () {
+  var png = { data: new Uint8Array([137, 80, 78, 71]) };
+  var imgs = {}; imgs[Deck.BOX_HEX] = png;
+  F.words.forEach(function (w, i) { imgs['E' + i] = png; });
+  var words = F.words.map(function (w, i) { return Object.assign({ hex: 'E' + i }, w); });
+  var data = familyData({ words: words, emojiOn: true, modules: only(['game-claw']), opts: { 'game-claw': { mode: 'both' } } });
+  var slides = Deck.build(data, { emojiImages: imgs }).slides;
+  assert.equal(slides.length, F.words.length, 'one question per word');
+  slides.forEach(function (s, si) {
+    assert.equal(Deck.steps(s), 0, 'no ordinary clicks: the buttons drive it');
+    var buttons = s.els.filter(function (e) { return /^button-/.test(e.key || ''); });
+    assert.equal(buttons.length, 3);
+    var correct = s.els.find(function (e) { return e.name === 'Correct'; });
+    assert.equal(correct.anims.length, 1);
+    assert.equal(Deck.visibleAt(correct, 0), false, 'the praise waits for the right button');
+    var right = correct.anims[0].on;
+    var prizes = s.els.filter(function (e) { return /^Prize /.test(e.name); });
+    assert.equal(prizes.length, 3);
+    var carried = prizes.filter(function (e) { return e.anims.some(function (a) { return a.fx === 'path'; }); });
+    assert.equal(carried.length, 1);
+    assert.ok(carried[0].anims.every(function (a) { return a.on === right; }));
+    assert.equal(prizes.filter(function (e) { return e.anims.some(function (a) { return a.fx === 'teeter'; }); }).length, 2);
+    // a path starts where the one before it ended
+    var paths = carried[0].anims.filter(function (a) { return a.fx === 'path'; });
+    for (var k = 1; k < paths.length; k++) assert.deepEqual(paths[k].from, paths[k - 1].to);
+    // 看图选词 on even slides, 看词选图 (pictures as prizes) on odd ones
+    var pics = s.els.filter(function (e) { return e.type === 'image' && /^Emoji /.test(e.name) && e.name !== 'Emoji box'; });
+    assert.equal(pics.length, si % 2 ? 3 : 1);
+  });
+
+  var buf = await Writer.buildPptx({ title: 't', slides: slides }, JSZip, 'nodebuffer');
+  var zip = await JSZip.loadAsync(buf);
+  var xml = await zip.file('ppt/slides/slide1.xml').async('string');
+  assert.equal((xml.match(/nodeType="interactiveSeq"/g) || []).length, 3);
+  assert.ok(!/nodeType="mainSeq"/.test(xml));
+  assert.ok(/<p:animMotion origin="layout" path="M 0\.00000 0\.00000 L 0\.00000 0\.28667 E"/.test(xml), 'claw goes down');
+  var ids = {};
+  (xml.match(/<p:cNvPr id="(\d+)" name="Button [ABC]"/g) || []).forEach(function (m) { ids[m.match(/id="(\d+)"/)[1]] = 1; });
+  var triggerIds = (xml.match(/<p:cond evt="onClick" delay="0"><p:tgtEl><p:spTgt spid="(\d+)"/g) || []).map(function (m) { return m.match(/spid="(\d+)"/)[1]; });
+  assert.equal(triggerIds.length, 6, 'start and next condition per button');
+  triggerIds.forEach(function (id) { assert.ok(ids[id], 'trigger points at a button'); });
+
+  // Without emoji: English prompts, word prizes.
+  var plain = Deck.build(familyData({ modules: only(['game-claw']) })).slides;
+  assert.equal(plain.length, F.words.length);
+  assert.ok(allText(plain[0]).indexOf(F.words[0].en) >= 0);
+});
+
 test('crowded review stays one slide with a warning; missing stroke data keeps the practice slide', function () {
   var words = [];
   for (var i = 0; i < 26; i++) words.push({ zh: '词' + i });

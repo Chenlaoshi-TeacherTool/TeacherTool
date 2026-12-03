@@ -28,6 +28,7 @@
     { key: 'game-reveal', group: 'games' },
     { key: 'game-fly', group: 'games' },
     { key: 'game-apple', group: 'games' },
+    { key: 'game-claw', group: 'games' },
     { key: 'strokes', group: 'strokes' }
   ];
 
@@ -276,9 +277,10 @@
   }
 
   var EMOJI_CREDIT = 'Emoji: OpenMoji · CC BY-SA 4.0';
-  function withCredit(slide) {
+  function withCredit(slide, at) {
     if (slide.els.some(function (el) { return el.type === 'image' && /^Emoji /.test(el.name || ''); })) {
-      slide.els.push(text(9.2, 7.06, 3.75, 0.3, [para(mix(EMOJI_CREDIT, 9, 'A3ACA7'), 'r')], { name: 'Emoji credit', inset: 0.02 }));
+      at = at || { x: 9.2, y: 7.06, w: 3.75, align: 'r', color: 'A3ACA7' };
+      slide.els.push(text(at.x, at.y, at.w, 0.3, [para(mix(EMOJI_CREDIT, 9, at.color), at.align)], { name: 'Emoji credit', inset: 0.02 }));
     }
     return slide;
   }
@@ -647,6 +649,130 @@
     });
   }
 
+  /* 夹娃娃: one question per slide, three prizes, a button under each. The buttons are PowerPoint
+     triggers: the right one sends the claw down to pick the prize up and drop it in the box; a wrong
+     one sends the claw down and back up while the prize wobbles. */
+  var BOX_HEX = '1F4E6';
+  var CLAW = { cols: [6.2, 8.75, 11.3], prizeY: 4.35, P: 2.0, drop: 2.15, boxX: 1.45, boxY: 4.25, boxS: 2.3 };
+  var BUTTONS = [['8BC34A', '5E8F2C'], ['FFD23F', 'C99A12'], ['17B3A3', '0E7F74']];
+  var ABC = ['A', 'B', 'C'];
+
+  function claw(d, o, ctx) {
+    var imgs = (ctx && ctx.emojiImages) || {};
+    var boxImg = imgs[BOX_HEX] && (imgs[BOX_HEX].data || imgs[BOX_HEX].src) ? imgs[BOX_HEX] : null;
+    var rnd = seeded((o.seed || 7) + 41);
+    var showPy = !!o.showPy;
+    var mode = o.mode || 'word';
+    var withPic = d.words.filter(function (w) { return emojiFor(w, ctx); });
+    var out = [];
+    d.words.forEach(function (w, wi) {
+      // 看词选图 needs a picture for the word and for two others; otherwise ask 看图选词.
+      var pic = (mode === 'pic' || (mode === 'both' && wi % 2 === 1)) && !!emojiFor(w, ctx) && withPic.length >= 3;
+      var pool = (pic ? withPic : d.words).filter(function (x) { return x.zh !== w.zh; });
+      var others = shuffled(pool, rnd).slice(0, 2);
+      if (others.length < 2) return;
+      var prompt = pic ? 'zh' : (emojiFor(w, ctx) ? 'pic' : (w.en ? 'en' : (w.py ? 'py' : '')));
+      if (!prompt) return;
+      var answer = Math.floor(rnd() * 3);
+      var choices = others.slice();
+      choices.splice(answer, 0, w);
+      out.push(clawSlide(w, choices, answer, pic, prompt, showPy, ctx, boxImg, out.length + 1));
+    });
+    return out;
+  }
+
+  function clawSlide(w, choices, answer, pic, prompt, showPy, ctx, boxImg, n) {
+    var K = CLAW;
+    var els = [box(0.3, 0.85, SW - 0.6, 5.75, { fill: 'FBE7EC', name: 'Glass' })];
+    // The question card.
+    els.push(box(0.7, 1.15, 4.0, 2.95, { shape: 'roundRect', radius: 0.12, fill: 'FFFFFF', line: { color: 'EE8FAE', w: 2.5, dash: 'dash' }, name: 'Question card' }));
+    var q = { x: 0.85, y: 1.25, w: 3.7, h: 2.2 };
+    if (prompt === 'pic') els.push(emojiEl(w, emojiFor(w, ctx), q.x + (q.w - 2.05) / 2, q.y + 0.05, 2.05));
+    else {
+      var qp = [];
+      var main = prompt === 'zh' ? w.zh : prompt === 'en' ? w.en : w.py;
+      if (prompt === 'zh' && showPy && w.py) qp.push(para([{ t: w.py, font: 'py', size: fit(w.py, q.w, 0.6, 36, { font: 'py' }), color: C.red }]));
+      if (prompt === 'py') qp.push(para([{ t: main, font: 'py', size: fit(main, q.w, 1.6, 66, { font: 'py' }), color: C.blue }]));
+      else qp.push(para(mix(main, fit(main, q.w, prompt === 'zh' ? 1.6 : 1.7, prompt === 'zh' ? 110 : 54, { font: prompt === 'zh' ? 'zh' : 'en', maxLines: 2 }), C.blue, { bold: prompt !== 'zh' })));
+      els.push(text(q.x, q.y, q.w, q.h, qp, { name: 'Question' }));
+    }
+    var good = text(0.7, 3.45, 4.0, 0.62, [para(mix('✓ 对了！Got it!', 24, '2E8B3D', { bold: true }))], { name: 'Correct', anims: [] });
+    var again = text(0.7, 3.45, 4.0, 0.62, [para(mix('✗ 再试一次 Try again', 22, C.red, { bold: true }))], { name: 'Try again', anims: [] });
+    els.push(good, again);
+
+    var prizes = [];
+    choices.forEach(function (c, i) {
+      var x = K.cols[i] - K.P / 2;
+      var look = { shape: 'roundRect', radius: 0.18, fill: 'FFFFFF', line: { color: BUTTONS[i][0], w: 3 }, anims: [] };
+      var parts = pic
+        ? [box(x, K.prizeY, K.P, K.P, Object.assign({ name: 'Prize ' + ABC[i] }, look)), emojiEl(c, emojiFor(c, ctx), x + 0.2, K.prizeY + 0.2, K.P - 0.4, [])]
+        : [text(x, K.prizeY, K.P, K.P, cardParas(c, { w: K.P, h: K.P }, { py: showPy, en: false }), Object.assign({ inset: 0.05, name: 'Prize ' + ABC[i] + ' ' + c.zh }, look))];
+      prizes.push(parts);
+      els = els.concat(parts);
+    });
+    if (boxImg) els.push({ type: 'image', x: K.boxX, y: K.boxY, w: K.boxS, h: K.boxS, data: boxImg.data, ext: 'png', src: boxImg.src, name: 'Emoji box', descr: 'box' });
+    else els.push(box(K.boxX + 0.15, K.boxY + 0.6, K.boxS - 0.3, K.boxS - 0.8, { fill: 'C08A4E', line: { color: '8A5A2B', w: 2 }, name: 'Box' }));
+
+    var claws = K.cols.map(function (cx, i) {
+      var metal = { fill: '8A8F98', line: { color: '5F646C', w: 1 }, anims: [] };
+      var parts = [
+        box(cx - 0.05, -2.0, 0.1, 3.75, Object.assign({}, metal, { name: 'Claw rod ' + ABC[i], anims: [] })),
+        box(cx - 0.47, 1.95, 0.14, 0.6, Object.assign({}, metal, { shape: 'roundRect', radius: 0.5, name: 'Claw left ' + ABC[i], anims: [] })),
+        box(cx + 0.33, 1.95, 0.14, 0.6, Object.assign({}, metal, { shape: 'roundRect', radius: 0.5, name: 'Claw right ' + ABC[i], anims: [] })),
+        box(cx - 0.38, 1.6, 0.76, 0.55, { shape: 'ellipse', fill: 'E5483F', line: { color: 'A82B24', w: 2 }, name: 'Claw head ' + ABC[i], anims: [] })
+      ];
+      els = els.concat(parts);
+      return parts;
+    });
+
+    // Awning and control panel go on top, so the claw rods disappear under the roof.
+    var seg = SW / 14;
+    for (var k = 0; k < 14; k++) {
+      var col = k % 2 ? 'F7B2C4' : 'D7263D';
+      els.push(box(k * seg, 0, seg + 0.01, 0.55, { fill: col, name: 'Awning' }));
+      els.push(box(k * seg, 0.3, seg + 0.01, 0.55, { shape: 'ellipse', fill: col, name: 'Awning' }));
+    }
+    els.push(box(0, 6.6, SW, 0.9, { fill: 'F4A6BD', name: 'Control panel' }));
+    els.push(text(0.35, 6.66, 1.5, 0.42, [para(mix('游戏 Game', 14, 'FFFFFF', { bold: true }))], { shape: 'roundRect', radius: 0.5, fill: C.gold, inset: 0.03, name: 'Tag' }));
+    els.push(text(1.95, 6.62, 3.6, 0.5, [para(mix('夹娃娃 Claw machine  ' + n, 18, '7A2E45', { bold: true }), 'l')], { inset: 0.02, name: 'Title' }));
+    els.push(text(0.35, 7.1, 5.2, 0.34, [para(mix('按下面的按钮，夹出正确的奖品！', 12, '7A2E45'), 'l')], { inset: 0.02, name: 'How to play' }));
+
+    var D = K.drop;
+    var target = K.boxX + K.boxS / 2;
+    K.cols.forEach(function (cx, i) {
+      var key = 'button-' + i;
+      els.push(text(cx - 0.5, 6.7, 1.0, 0.68, [para([{ t: ABC[i], font: 'en', size: 22, bold: true, color: 'FFFFFF' }])], {
+        shape: 'ellipse', fill: BUTTONS[i][0], line: { color: BUTTONS[i][1], w: 3 }, inset: 0, name: 'Button ' + ABC[i], key: key
+      }));
+      var on = function (a) { return Object.assign({ on: key }, a); };
+      var dx = target - cx;
+      claws[i].forEach(function (p) {
+        p.anims.push(on({ fx: 'path', from: [0, 0], to: [0, D], dur: 900 }));
+        p.anims.push(on({ fx: 'path', from: [0, D], to: [0, 0], dur: 900, delay: 900 }));
+        if (i === answer) {
+          // Over to the box, let go, and back home so the question stays in view.
+          p.anims.push(on({ fx: 'path', from: [0, 0], to: [dx, 0], dur: 1200, delay: 1800 }));
+          p.anims.push(on({ fx: 'path', from: [dx, 0], to: [0, 0], dur: 1200, delay: 3300 }));
+        }
+      });
+      if (i === answer) {
+        // Up with the claw, over to the box, and down into it.
+        var into = K.boxY + 0.25 - K.prizeY;
+        prizes[i].forEach(function (p) {
+          p.anims.push(on({ fx: 'path', from: [0, 0], to: [0, -D], dur: 900, delay: 900 }));
+          p.anims.push(on({ fx: 'path', from: [0, -D], to: [dx, -D], dur: 1200, delay: 1800 }));
+          p.anims.push(on({ fx: 'path', from: [dx, -D], to: [dx, into], dur: 600, delay: 3000 }));
+        });
+        good.anims.push(on({ fx: 'fade', delay: 3400 }));
+      } else {
+        prizes[i].forEach(function (p) { p.anims.push(on({ fx: 'teeter', delay: 900 })); });
+        again.anims.push(on({ fx: 'fade', delay: 1000 }));
+        again.anims.push(on({ fx: 'fadeOut', delay: 2600 }));
+      }
+    });
+    return withCredit({ module: 'game-claw', label: '夹娃娃 ' + w.zh, bg: 'B8506E', els: els }, { x: 8.8, y: 0.88, w: 4.2, align: 'r', color: 'C99AA8' });
+  }
+
   function tianzige(x, y, s, name, charText, charColor, fonts) {
     var els = [box(x, y, s, s, { fill: 'FFFFFF', line: { color: C.grid, w: 2 }, name: name })];
     els.push(line(x + s / 2, y, x + s / 2, y + s, C.gridSoft, 1, 'dash'));
@@ -691,7 +817,7 @@
 
   var BUILDERS = {
     cover: cover, 'dn-radical': radical, 'dn-copy': copy, 'dn-picture': picture, 'dn-partner': partner, 'dn-writing': writing,
-    'new-words': newWords, review: review, 'game-missing': missing, 'game-reveal': reveal, 'game-fly': fly, 'game-apple': apples, strokes: strokes
+    'new-words': newWords, review: review, 'game-missing': missing, 'game-reveal': reveal, 'game-fly': fly, 'game-apple': apples, 'game-claw': claw, strokes: strokes
   };
 
   function normalize(data) {
@@ -738,13 +864,16 @@
     return max;
   }
 
-  /** Is an element visible after `step` clicks? */
+  /** Is an element visible after `step` clicks? Emphasis and motion leave it as it is; an element
+      shown only by a trigger starts hidden. */
+  var ENTRANCE = /^(appear|fade|fly|fall)$/;
+  var EXIT = /^(disappear|fadeOut)$/;
   function visibleAt(el, step) {
-    var anims = el.anims || [];
+    var anims = (el.anims || []).filter(function (a) { return ENTRANCE.test(a.fx) || EXIT.test(a.fx); });
     if (!anims.length) return true;
-    var first = anims.slice().sort(function (a, b) { return a.step - b.step; })[0];
-    var vis = /^(disappear|fadeOut)$/.test(first.fx);
-    anims.forEach(function (a) { if (a.step <= step) vis = !/^(disappear|fadeOut)$/.test(a.fx); });
+    var stepped = anims.filter(function (a) { return a.step; }).sort(function (a, b) { return a.step - b.step; });
+    var vis = !ENTRANCE.test((stepped[0] || anims[0]).fx);
+    stepped.forEach(function (a) { if (a.step <= step) vis = ENTRANCE.test(a.fx); });
     return vis;
   }
 
@@ -777,7 +906,7 @@
   };
 
   var api = {
-    FAMILY: FAMILY, TREE_HEX: TREE_HEX, APPLE_HEX: APPLE_HEX,
+    FAMILY: FAMILY, TREE_HEX: TREE_HEX, APPLE_HEX: APPLE_HEX, BOX_HEX: BOX_HEX,
     MODULES: MODULES, DEFAULT_INSTR: DEFAULT_INSTR, SW: SW, SH: SH,
     parseLine: parseLine, parseList: parseList, mergeWords: mergeWords, extractChars: extractChars, syllables: syllables,
     splitOptions: splitOptions, fit: fit, build: build, steps: steps, visibleAt: visibleAt

@@ -15,7 +15,12 @@
  *          data?: Uint8Array, ext?: 'png'|'jpeg' (images),
  *          anims?: [{ step: 1-based click number, fx: 'appear'|'fade'|'fly'|'disappear'|'fadeOut'|'teeter'|'fall',
  *                   dur?: ms (fall), delay?: ms after the click,
- *                   rise?: inches the fall starts above the end (same for every part of one apple) }] }
+ *                   rise?: inches the fall starts above the end (same for every part of one apple),
+ *                   on?: key of the element that triggers it (instead of step), from?/to?: [dx, dy] inches for 'path' }],
+ *          key?: name other elements' triggers use for this one }
+ *          'path' moves an element between two offsets from where it was laid out; a later path on the
+ *          same element starts from where an earlier one ended, so give it that offset as `from`.
+ *          Anims with `on` play when that element is clicked (a PowerPoint trigger), not on the next click.
  *          'teeter' rocks a picture (the tree shakes); 'fall' drops it from above the slide to its
  *          own position, which may lie below the slide so it falls right through.
  * Fonts: { zh, py, en } typeface names.
@@ -135,11 +140,12 @@
     disappear: { id: 1, cls: 'exit', sub: 0 },
     fadeOut: { id: 10, cls: 'exit', sub: 0 },
     teeter: { id: 32, cls: 'emph', sub: 0 },
+    path: { id: 0, cls: 'path', sub: 0 },
     fall: { id: 2, cls: 'entr', sub: 1 }
   };
 
-  function timing(effects) {
-    // effects: [{ spid, step, fx, grpId, hasText }]
+  function timing(effects, triggers) {
+    // effects: [{ spid, step | on, fx, grpId, isSp, ... }]; triggers: key → spid
     if (!effects.length) return '';
     var n = 2;
     function next() { n += 1; return n; }
@@ -165,36 +171,63 @@
           return '<p:animRot by="' + r[2] + '"><p:cBhvr><p:cTn id="' + next() + '" dur="' + r[1] + '" fill="hold"><p:stCondLst><p:cond delay="' + r[0] + '"/></p:stCondLst></p:cTn>' +
             tgt(e.spid) + '<p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>';
         }).join('');
+        case 'path': {
+          var pt = function (v) { return (v[0] / 13.333).toFixed(5) + ' ' + (v[1] / 7.5).toFixed(5); };
+          return '<p:animMotion origin="layout" path="M ' + pt(e.from || [0, 0]) + ' L ' + pt(e.to || [0, 0]) + ' E" pathEditMode="relative" ptsTypes="">' +
+            '<p:cBhvr><p:cTn id="' + next() + '" dur="' + (e.dur || 1000) + '" fill="hold"/>' + tgt(e.spid) +
+            '<p:attrNameLst><p:attrName>ppt_x</p:attrName><p:attrName>ppt_y</p:attrName></p:attrNameLst></p:cBhvr></p:animMotion>';
+        }
         case 'disappear': return setVis(e.spid, 'hidden');
         case 'fadeOut': return fadeFx(e.spid, 'out') + setVis(e.spid, 'hidden', 499);
         default: return setVis(e.spid, 'visible');
       }
     }
 
-    var steps = [];
-    effects.forEach(function (e) { (steps[e.step] = steps[e.step] || []).push(e); });
-    var clicks = steps.filter(Boolean).map(function (group) {
-      var outer = next();
-      var inner = next();
-      var body = group.map(function (e, i) {
+    function effectsXml(group) {
+      return group.map(function (e, i) {
         var p = PRESET[e.fx] || PRESET.appear;
         var id = next();
         return '<p:par><p:cTn id="' + id + '" presetID="' + p.id + '" presetClass="' + p.cls + '" presetSubtype="' + p.sub + '" fill="hold" grpId="' + e.grpId + '" nodeType="' + (i === 0 ? 'clickEffect' : 'withEffect') + '">' +
           '<p:stCondLst><p:cond delay="' + (e.delay || 0) + '"/></p:stCondLst><p:childTnLst>' + behaviours(e) + '</p:childTnLst></p:cTn></p:par>';
       }).join('');
+    }
+
+    var steps = [];
+    effects.forEach(function (e) { if (e.step) (steps[e.step] = steps[e.step] || []).push(e); });
+    var clicks = steps.filter(Boolean).map(function (group) {
+      var outer = next();
+      var inner = next();
+      var body = effectsXml(group);
       return '<p:par><p:cTn id="' + outer + '" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst>' +
         '<p:par><p:cTn id="' + inner + '" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>' + body + '</p:childTnLst></p:cTn></p:par>' +
         '</p:childTnLst></p:cTn></p:par>';
     }).join('');
 
+    // One interactive sequence per trigger shape, as PowerPoint writes them.
+    var byTrigger = {};
+    effects.forEach(function (e) { if (!e.step && e.on && triggers[e.on]) (byTrigger[e.on] = byTrigger[e.on] || []).push(e); });
+    var interactive = Object.keys(byTrigger).map(function (key) {
+      var spid = triggers[key];
+      var click = '<p:cond evt="onClick" delay="0"><p:tgtEl><p:spTgt spid="' + spid + '"/></p:tgtEl></p:cond>';
+      var seqId = next();
+      var outer = next();
+      var inner = next();
+      return '<p:seq concurrent="1" nextAc="seek"><p:cTn id="' + seqId + '" restart="whenNotActive" fill="hold" evtFilter="cancelBubble" nodeType="interactiveSeq">' +
+        '<p:stCondLst>' + click + '</p:stCondLst><p:endSync evt="end" delay="0"><p:rtn val="all"/></p:endSync><p:childTnLst>' +
+        '<p:par><p:cTn id="' + outer + '" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>' +
+        '<p:par><p:cTn id="' + inner + '" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>' + effectsXml(byTrigger[key]) + '</p:childTnLst></p:cTn></p:par>' +
+        '</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:nextCondLst>' + click + '</p:nextCondLst></p:seq>';
+    }).join('');
+    if (!clicks && !interactive) return '';
+
     var builds = {};
-    effects.forEach(function (e) { if (e.isSp) builds[e.spid + ':' + e.grpId] = '<p:bldP spid="' + e.spid + '" grpId="' + e.grpId + '" animBg="1"/>'; });
+    effects.forEach(function (e) { if (e.isSp && (e.step || triggers[e.on])) builds[e.spid + ':' + e.grpId] = '<p:bldP spid="' + e.spid + '" grpId="' + e.grpId + '" animBg="1"/>'; });
     var bld = Object.keys(builds).map(function (k) { return builds[k]; }).join('');
 
     return '<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>' +
-      '<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>' + clicks + '</p:childTnLst></p:cTn>' +
+      (clicks ? '<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>' + clicks + '</p:childTnLst></p:cTn>' +
       '<p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>' +
-      '<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>' +
+      '<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>' : '') + interactive +
       '</p:childTnLst></p:cTn></p:par></p:tnLst>' + (bld ? '<p:bldLst>' + bld + '</p:bldLst>' : '') + '</p:timing>';
   }
 
@@ -203,6 +236,7 @@
   function slideXml(slide, fonts, media) {
     var id = 1;
     var effects = [];
+    var triggers = {};
     var relList = [{ id: 'rId1', type: 'slideLayout', target: '../slideLayouts/slideLayout1.xml' }];
     var shapes = (slide.els || []).map(function (el) {
       id += 1;
@@ -218,18 +252,19 @@
       }
       var groups = 0;
       // A picture without data is left out, so it must not get an animation either.
+      if (xml && el.key) triggers[el.key] = id;
       if (xml) (el.anims || []).forEach(function (a) {
-        effects.push({ spid: id, step: a.step, fx: a.fx, dur: a.dur, delay: a.delay, rise: a.rise, grpId: groups, isSp: el.type !== 'image' });
+        effects.push({ spid: id, step: a.step, on: a.on, fx: a.fx, dur: a.dur, delay: a.delay, rise: a.rise, from: a.from, to: a.to, grpId: groups, isSp: el.type !== 'image' });
         groups += 1;
       });
       return xml;
     }).join('');
     // Stable order: by click, then by the order elements were declared.
-    effects.sort(function (a, b) { return a.step - b.step; });
+    effects.sort(function (a, b) { return (a.step || 0) - (b.step || 0); });
     var bg = slide.bg ? '<p:bg><p:bgPr><a:solidFill><a:srgbClr val="' + hex(slide.bg) + '"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>' : '';
     var xml = HEAD + '<p:sld ' + NS + '><p:cSld>' + bg + '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>' +
       '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>' +
-      shapes + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>' + timing(effects) + '</p:sld>';
+      shapes + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>' + timing(effects, triggers) + '</p:sld>';
     return { xml: xml, rels: rels(relList) };
   }
 

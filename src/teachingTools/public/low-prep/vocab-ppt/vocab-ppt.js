@@ -25,6 +25,7 @@
     'game-reveal': ['Game · Question-mark reveal', '游戏 · 问号揭晓'],
     'game-fly': ['Game · Flying cards', '游戏 · 词卡飞入'],
     'game-apple': ['Game · Apple drop', '游戏 · 苹果树上掉单词'],
+    'game-claw': ['Game · Claw machine', '游戏 · 夹娃娃'],
     strokes: ['Stroke order & notes', '笔顺与笔记']
   };
 
@@ -47,7 +48,8 @@
         'game-missing': { rounds: 2, showPy: false, seed: 7 },
         'game-reveal': { order: 'seq', showPy: false, showEn: false },
         'game-fly': { showPy: false, showEn: false },
-        'game-apple': { speed: 'normal', blanks: true, review: true, showPy: false, seed: 7 }
+        'game-apple': { speed: 'normal', blanks: true, review: true, showPy: false, seed: 7 },
+        'game-claw': { mode: 'word', showPy: false, seed: 7 }
       },
       fonts: { zh: 'KaiTi', py: 'Andika' }
     };
@@ -278,18 +280,21 @@
       var e = emojiImgs[w.hex] = emojiImgs[w.hex] || { src: window.ChenEmoji.svgUrl(w.hex) };
       out[w.hex] = e;
     });
-    if (appleOn()) [Deck.TREE_HEX, Deck.APPLE_HEX].forEach(function (hex) {
+    var art = [];
+    if (isOn('game-apple')) art.push(Deck.TREE_HEX, Deck.APPLE_HEX);
+    if (isOn('game-claw')) art.push(Deck.BOX_HEX);
+    art.forEach(function (hex) {
       // The tree is our own copy of OpenMoji's, with the trunk joined up to the leaves.
       out[hex] = emojiImgs[hex] = emojiImgs[hex] || (hex === Deck.TREE_HEX ? { src: '/low-prep/vocab-ppt/tree.svg?v=1', size: 1024 } : { src: window.ChenEmoji.svgUrl(hex) });
     });
     return out;
   }
 
-  function appleOn() { return state.modules.some(function (m) { return m.on && m.key === 'game-apple'; }); }
+  function isOn(key) { return state.modules.some(function (m) { return m.on && m.key === key; }); }
 
-  /** The apple game draws OpenMoji's tree and apple even when word emoji are off. */
+  /** The apple and claw games draw OpenMoji pictures even when word emoji are off. */
   function ensureGameArt() {
-    if (!appleOn() || window.ChenEmoji) return Promise.resolve();
+    if (!(isOn('game-apple') || isOn('game-claw')) || window.ChenEmoji) return Promise.resolve();
     return loadScript('/shared/emoji-core.js?v=svg-png-1').then(function () { schedule(); }, function () {});
   }
 
@@ -446,6 +451,16 @@
           checkbox(key, 'review', T('Last click: all the words under the tree', '最后一下：所有词落在树下复习'), true) +
           checkbox(key, 'showPy', py, false) + '<button type="button" class="vp-link" data-reseed="game-apple">🔀 ' + T('Shuffle the order', '换一个顺序') + '</button>' +
           '<p class="vp-note">' + T('Each click shakes the tree and one apple falls past the screen; read the word before it is gone. 8 words per slide.', '每点一次，树摇一摇，掉下一个苹果，穿过屏幕就不见了，要在它掉下去之前读出来。每页 8 个词。') + '</p>';
+      }
+      case 'game-claw': {
+        var cm = opt(key).mode || 'word';
+        return '<label class="vp-mini">' + T('Question type', '题型') + ' <select data-opt="game-claw" data-field="mode">' +
+          [['word', T('See the picture, pick the word', '看图选词')], ['pic', T('See the word, pick the picture', '看词选图')], ['both', T('Both, taking turns', '两种轮流')]].map(function (x) {
+            return '<option value="' + x[0] + '"' + (x[0] === cm ? ' selected' : '') + '>' + x[1] + '</option>';
+          }).join('') + '</select></label>' +
+          checkbox(key, 'showPy', py, false) + '<button type="button" class="vp-link" data-reseed="game-claw">🔀 ' + T('Shuffle the prizes', '换一组奖品') + '</button>' +
+          '<p class="vp-note">' + T('One question per word, three prizes. Students press button A, B or C: the right prize is picked up and dropped in the box, a wrong one just wobbles. Pictures come from the word emoji (switch them on above); a word without one is shown by its English.',
+            '每个生词一页，三选一。学生按 A、B、C 按钮：选对了，爪子把奖品夹进箱子；选错了，奖品晃一晃。图片用生词的 emoji（在上面打开「给生词配 emoji」），没有图的词显示英文。') + '</p>';
       }
       case 'game-fly': return checkbox(key, 'showPy', py, false) + checkbox(key, 'showEn', en, false) + '<p class="vp-note">' + T('Each click flies in one card; earlier cards stay. 12 cards per slide.', '每点一次飞入一张词卡，之前的留在原位。每页 12 张。') + '</p>';
       case 'strokes': return '<p class="vp-note">' + T('One slide per character in “Characters to write”: big character, numbered stroke steps and practice boxes.', '「练写字」里每个字一页：大字、编号笔顺和田字格。') + '</p>';
@@ -712,8 +727,9 @@
   function pct(v, total) { return (v / total * 100).toFixed(3) + '%'; }
   function cq(pt) { return (pt / 960 * 100).toFixed(3) + 'cqw'; }
 
-  function elHtml(el, step) {
+  function elHtml(el, step, i) {
     var vis = Deck.visibleAt(el, step);
+    var data = ' data-i="' + i + '"' + (el.key ? ' data-key="' + esc(el.key) + '"' : '');
     var style = 'left:' + pct(el.x, Deck.SW) + ';top:' + pct(el.y, Deck.SH) + ';width:' + pct(el.w, Deck.SW) + ';height:' + pct(el.h, Deck.SH) + ';';
     if (!vis) style += 'visibility:hidden;';
     var moving = step && (el.anims || []).filter(function (a) { return a.step === step && (a.fx === 'fall' || a.fx === 'teeter'); })[0];
@@ -727,10 +743,10 @@
     if (el.type === 'line') {
       var ln = el.line || {};
       var b = cq(ln.w || 1) + ' ' + (ln.dash ? 'dashed' : 'solid') + ' #' + (ln.color || '333');
-      return '<div class="vp-el" style="' + style + (el.w ? 'border-top:' + b : 'border-left:' + b) + '"></div>';
+      return '<div class="vp-el"' + data + ' style="' + style + (el.w ? 'border-top:' + b : 'border-left:' + b) + '"></div>';
     }
     if (el.type === 'image') {
-      return '<img class="vp-el' + cls + '" alt="" src="' + (el.src || '') + '" style="' + style + (el.line ? 'outline:1px solid #' + el.line.color + ';' : '') + '">';
+      return '<img class="vp-el' + cls + '"' + data + ' alt="" src="' + (el.src || '') + '" style="' + style + (el.line ? 'outline:1px solid #' + el.line.color + ';' : '') + '">';
     }
     if (el.fill) style += 'background:#' + el.fill + ';';
     if (el.line) style += 'border:' + cq(el.line.w || 1) + ' ' + (el.line.dash ? 'dashed' : 'solid') + ' #' + el.line.color + ';';
@@ -745,11 +761,11 @@
       }).join('');
       return '<div style="text-align:' + ({ l: 'left', r: 'right' }[p.align] || 'center') + ';line-height:' + (1.15 * (p.lineSpacing || 1)) + ';' + (p.spaceBefore ? 'margin-top:' + cq(p.spaceBefore) + ';' : '') + '">' + (runs || '&nbsp;') + '</div>';
     }).join('');
-    return '<div class="vp-el vp-tx' + cls + '" style="' + style + '">' + paras + '</div>';
+    return '<div class="vp-el vp-tx' + cls + (el.key ? ' vp-trigger' : '') + '"' + data + ' style="' + style + '">' + paras + '</div>';
   }
 
   function slideHtml(slide, step) {
-    return '<div class="vp-slide" style="background:#' + (slide.bg || 'FFFDF7') + '">' + slide.els.map(function (el) { return elHtml(el, step); }).join('') + '</div>';
+    return '<div class="vp-slide" style="background:#' + (slide.bg || 'FFFDF7') + '">' + slide.els.map(function (el, i) { return elHtml(el, step, i); }).join('') + '</div>';
   }
 
   var WARN = {
@@ -849,7 +865,33 @@
     var f = e.target.closest('[data-slide]');
     if (f && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openShow(Number(f.dataset.slide)); }
   });
-  $('vpShowStage').addEventListener('click', showNext);
+  /** Plays what a trigger shape starts (the claw machine's buttons), as PowerPoint would. */
+  function playTrigger(key) {
+    var s = current.slides[show.i];
+    var stage = $('vpShowStage');
+    var found = false;
+    var inch = function (v) { return (v / Deck.SW * 100).toFixed(3) + 'cqw'; };
+    var move = function (v) { return 'translate(' + inch(v[0]) + ',' + inch(v[1]) + ')'; };
+    s.els.forEach(function (el, i) {
+      var node = stage.querySelector('[data-i="' + i + '"]');
+      (el.anims || []).forEach(function (a) {
+        if (a.on !== key || !node || !node.animate) return;
+        found = true;
+        var t = { delay: a.delay || 0, fill: 'forwards' };
+        if (a.fx === 'path') node.animate([{ transform: move(a.from || [0, 0]) }, { transform: move(a.to || [0, 0]) }], Object.assign(t, { duration: a.dur || 1000 }));
+        else if (a.fx === 'teeter') node.animate([{ transform: 'none' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(-2deg)' }, { transform: 'none' }], Object.assign(t, { duration: 1000, fill: 'none' }));
+        else if (a.fx === 'fade' || a.fx === 'appear') node.animate([{ visibility: 'visible', opacity: a.fx === 'fade' ? 0 : 1 }, { visibility: 'visible', opacity: 1 }], Object.assign(t, { duration: a.fx === 'fade' ? 500 : 1 }));
+        else if (a.fx === 'fadeOut' || a.fx === 'disappear') node.animate([{ visibility: 'visible', opacity: 1 }, { visibility: 'hidden', opacity: 0 }], Object.assign(t, { duration: a.fx === 'fadeOut' ? 500 : 1 }));
+      });
+    });
+    return found;
+  }
+
+  $('vpShowStage').addEventListener('click', function (e) {
+    var k = e.target.closest('[data-key]');
+    if (k && playTrigger(k.dataset.key)) return;
+    showNext();
+  });
   $('vpShow').addEventListener('click', function (e) {
     var b = e.target.closest('[data-show]');
     if (!b) return;
@@ -890,7 +932,7 @@
     status(T('Building the PowerPoint…', '正在生成 PPT……'));
     var libs = [];
     if (!window.JSZip) libs.push(loadScript('/vendor/jszip.min.js'));
-    if (!window.VocabPptWriter) libs.push(loadScript('/low-prep/vocab-ppt/pptx-writer.js?v=5'));
+    if (!window.VocabPptWriter) libs.push(loadScript('/low-prep/vocab-ppt/pptx-writer.js?v=6'));
     Promise.all(libs).then(function () { return ensureGameArt(); }).then(function () { return Promise.all([ensureStrokes(), pinyinFont(), ensureEmojiPngs()]); }).then(function (got) {
       current = Deck.build(state, { strokeImages: strokeImages(), emojiImages: emojiImages() });
       return window.VocabPptWriter.buildPptx({ title: state.lessonTitle || 'Vocabulary', fonts: fontsForDeck(), slides: current.slides, embeddedFonts: got[1] ? [got[1]] : [] }, window.JSZip, 'blob');

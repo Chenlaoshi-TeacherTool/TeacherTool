@@ -139,3 +139,6 @@ body.vp-showing { overflow: hidden; }
   .vp-tr-emoji { grid-template-columns: 22px minmax(0, 1fr) 26px; }
   .vp-two { grid-template-columns: 1fr; }
 }
+
+/* 夹娃娃 buttons are clickable in the slide-show preview. */
+.vp-show-stage .vp-trigger { cursor: pointer; }
