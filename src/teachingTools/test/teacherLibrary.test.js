@@ -249,6 +249,18 @@ test('signed-in teachers list, claim, and remove their shared activities; tokens
     var aliceList = (await (await call('GET', '/activities', 'alice')).json()).activities;
     assert.deepEqual(aliceList.map(function (row) { return row.title; }), ['Quiz A']);
     assert.deepEqual((await (await call('GET', '/activities', 'bob')).json()).activities, []);
+
+    // Moving needs the delete token too; then the link leaves the other login's list.
+    rows.push({ owner: owner('bob'), kind: 'game', id: '22222222-2222-4222-8222-222222222222', title: 'Taken' });
+    var wrongMove = { move: true, items: [{ kind: 'game', id: '22222222-2222-4222-8222-222222222222', deleteToken: 'wrong' }] };
+    assert.deepEqual(await (await call('POST', '/activities/claim', 'alice', wrongMove)).json(), { added: 0, skipped: 1 });
+    assert.equal(manifests['22222222-2222-4222-8222-222222222222'].ownerKey, owner('bob'));
+    var moved = await (await call('POST', '/activities/claim', 'alice', { move: true, items: [claim.items[2]] })).json();
+    assert.deepEqual(moved, { added: 1, skipped: 0 });
+    assert.equal(manifests['22222222-2222-4222-8222-222222222222'].ownerKey, owner('alice'));
+    assert.deepEqual((await (await call('GET', '/activities', 'bob')).json()).activities, []);
+    assert.deepEqual((await (await call('GET', '/activities', 'alice')).json()).activities.map(function (row) { return row.title; }).sort(), ['Quiz A', 'Taken']);
+    assert.equal((await call('DELETE', '/activities/game/22222222-2222-4222-8222-222222222222', 'alice')).status, 200);
     assert.equal((await call('DELETE', '/activities/game/11111111-1111-4111-8111-111111111111', 'alice', null, { 'x-library-request': '' })).status, 403);
     assert.equal((await call('DELETE', '/activities/game/11111111-1111-4111-8111-111111111111', 'alice')).status, 200);
     assert.deepEqual((await (await call('GET', '/activities', 'alice')).json()).activities, []);
@@ -367,4 +379,32 @@ test('the sign-in email comes from Easy Auth claims, or from the principal name 
   assert.equal(auth.emailFrom(request({ 'x-ms-client-principal-name': 'C@D.example' })), 'c@d.example');
   assert.equal(auth.emailFrom(request({ 'x-ms-client-principal-name': 'Ms Lin', 'x-ms-client-principal': 'not base64 json' })), null);
   assert.equal(auth.emailFrom(request({ 'x-ms-client-principal': principal([{ typ: 'email', val: 'not-an-email' }]) })), null);
+});
+
+test('the admin sign-in keeps no activities: links stay unowned and claiming asks for the teacher login', async function () {
+  var teacherActivities = require('../services/teacherActivities');
+  var saved = process.env.ADMIN_USER_IDS;
+  process.env.ADMIN_USER_IDS = 'root, other-admin';
+  try {
+    assert.equal(teacherActivities.isAdminLogin({ provider: 'aad', id: 'root' }), true);
+    assert.equal(teacherActivities.isAdminLogin({ provider: 'teachers', id: 'root' }), false);
+    assert.equal(teacherActivities.isAdminLogin({ provider: 'aad', id: 'alice' }), false);
+    var app = express();
+    app.use(service.create({ repository: repository, enabled: function () { return true; }, origin: 'https://teachers.example', providers: ['aad'],
+      activities: { list: async function () { return []; }, add: async function () { throw new Error('must not add'); } },
+      getUser: function (req) { return { id: req.get('test-user'), name: 'x', provider: 'aad' }; } }));
+    var temporary = app.listen(0, '127.0.0.1');
+    await new Promise(function (resolve) { temporary.once('listening', resolve); });
+    var url = 'http://127.0.0.1:' + temporary.address().port;
+    var headers = { 'Content-Type': 'application/json', origin: 'https://teachers.example', 'x-library-request': 'activities' };
+    try {
+      assert.equal((await (await fetch(url + '/activities', { headers: Object.assign({ 'test-user': 'root' }, headers) })).json()).adminLogin, true);
+      assert.equal((await (await fetch(url + '/activities', { headers: Object.assign({ 'test-user': 'alice' }, headers) })).json()).adminLogin, false);
+      var refused = await fetch(url + '/activities/claim', { method: 'POST', headers: Object.assign({ 'test-user': 'root' }, headers), body: JSON.stringify({ items: [] }) });
+      assert.equal(refused.status, 403);
+      assert.equal((await refused.json()).adminLogin, true);
+    } finally { temporary.close(); }
+  } finally {
+    if (saved === undefined) delete process.env.ADMIN_USER_IDS; else process.env.ADMIN_USER_IDS = saved;
+  }
 });

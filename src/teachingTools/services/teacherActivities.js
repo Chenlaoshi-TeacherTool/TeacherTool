@@ -13,7 +13,15 @@ var api = {
     if (process.env.TEACHER_ACCOUNTS_ENABLED !== 'true') return null;
     var teacherLibrary = require('../routes/teacherLibrary');
     var user = teacherLibrary.trustedUser(req);
-    return user ? teacherLibrary.ownerKey(user) : null;
+    // The admin sign-in is not a teacher account: links made with it stay in
+    // this browser (delete token) until the teacher login adds them.
+    if (!user || api.isAdminLogin(user)) return null;
+    return teacherLibrary.ownerKey(user);
+  },
+
+  isAdminLogin: function (user) {
+    var ids = (process.env.ADMIN_USER_IDS || '').split(',').map(function (id) { return id.trim(); }).filter(Boolean);
+    return user.provider === 'aad' && ids.indexOf(user.id) !== -1;
   },
 
   // Account-based access needs the signed-in owner plus proof the request came

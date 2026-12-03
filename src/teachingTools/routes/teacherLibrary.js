@@ -194,6 +194,8 @@ function create(options) {
     return true;
   }
   function activityRequest(req) { return sameSite(req, 'activities'); }
+  // The admin sign-in keeps no activities of its own (see teacherActivities.ownerKeyFor).
+  function adminLogin(req) { var user = getUser(req); return Boolean(user && require('../services/teacherActivities').isAdminLogin(user)); }
   function expired(manifest) { return !manifest.expiresAt || new Date(manifest.expiresAt).getTime() < Date.now(); }
   function tokenMatches(left, right) {
     var a = Buffer.from(String(left || '')); var b = Buffer.from(String(right || ''));
@@ -214,7 +216,7 @@ function create(options) {
           row.gameLabel = game;
         }
       });
-      res.json({ activities: rows, member: Boolean(member) });
+      res.json({ activities: rows, member: Boolean(member), adminLogin: adminLogin(req) });
     } catch (error) { res.status(503).json({ error: 'Your activities could not be loaded right now.' }); }
   });
 
@@ -246,10 +248,14 @@ function create(options) {
   });
 
   // Adds activities this browser created (proved by their delete tokens) to the signed-in account.
+  // With move: true, a link the same browser made under another login of this
+  // teacher (for example the admin sign-in) moves to the signed-in account.
   router.post('/activities/claim', express.json({ limit: '64kb' }), async function (req, res) {
     if (!activityRequest(req)) return res.status(403).json({ error: 'Requests must come from this website.' });
     if (await membersOnly(req, res)) return;
+    if (adminLogin(req)) return res.status(403).json({ error: 'Sign in with your teacher login to add activities.', adminLogin: true });
     var items = Array.isArray(req.body && req.body.items) ? req.body.items.slice(0, 100) : [];
+    var move = req.body && req.body.move === true;
     var added = 0; var skipped = 0;
     try {
       for (var item of items) {
@@ -257,11 +263,14 @@ function create(options) {
         var id = String(item && item.id || '');
         var valid = kind === 'game' ? stores.game.validShareId(id) : /^[a-zA-Z0-9-]{1,64}$/.test(id);
         var manifest = valid ? await stores[kind].getManifest(id) : null;
-        if (!manifest || expired(manifest) || !tokenMatches(item.deleteToken, manifest.deleteToken) || (manifest.ownerKey && manifest.ownerKey !== req.libraryOwner)) { skipped += 1; continue; }
-        if (!manifest.ownerKey) {
+        if (!manifest || expired(manifest) || !tokenMatches(item.deleteToken, manifest.deleteToken)) { skipped += 1; continue; }
+        var previous = manifest.ownerKey && manifest.ownerKey !== req.libraryOwner ? manifest.ownerKey : null;
+        if (previous && !move) { skipped += 1; continue; }
+        if (manifest.ownerKey !== req.libraryOwner) {
           manifest.ownerKey = req.libraryOwner;
           await stores[kind].saveManifest(id, manifest);
         }
+        if (previous) await activities.remove(previous, kind, id);
         await activities.add(req.libraryOwner, { kind: kind, id: id, gameType: kind === 'book' ? 'book' : manifest.gameType, title: manifest.title, createdAt: manifest.createdAt,
           expiresAt: manifest.expiresAt, version: kind === 'game' ? manifest.version : null, payload: kind === 'game' ? manifest.payload : null });
         added += 1;

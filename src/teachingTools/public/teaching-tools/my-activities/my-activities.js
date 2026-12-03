@@ -28,6 +28,8 @@
   // Signed in without an active membership: the account's own list only, with
   // link dates from the account and new links instead of status checks.
   var basicView = false;
+  // Signed in with the admin login, which keeps no activities of its own.
+  var adminLogin = false;
 
   // Free accounts (once membership limits are on): explain instead of listing.
   function showMembersOnly() {
@@ -175,7 +177,7 @@
       var left = daysLeft(expires);
       badges.appendChild(element('span', left <= 1 ? t('Expires within a day') : t('Expires in ') + left + t(' days'), 'activity-badge' + (left <= 7 ? ' is-soon' : '')));
     }
-    if (!gone && status && status.otherAccount) badges.appendChild(element('span', t('Another account'), 'activity-badge'));
+    if (!gone && status && status.otherAccount) badges.appendChild(element('span', t('Made with another login'), 'activity-badge'));
     if (status && (status.quiz || status.gallery)) badges.appendChild(element('span', status.submissions + t(' submitted'), 'activity-badge is-count'));
     if (badges.childNodes.length) body.appendChild(badges);
     li.appendChild(body);
@@ -271,6 +273,7 @@
     if (response.status === 403 && (await response.json().catch(function () { return {}; })).membersOnly) { membersOnlyView = !activities.some(function (item) { return item.localTemplate; }); return; }
     if (!response.ok) return;
     var account = await response.json();
+    adminLogin = Boolean(account.adminLogin);
     // Not a member: only the account's own list (browser-only links need membership).
     if (account.member === false) { basicView = true; activities = activities.filter(function (item) { return item.localTemplate; }); }
     var byId = Object.create(null);
@@ -307,22 +310,37 @@
     var banner = find('accountBanner');
     if (!accountReady) return;
     banner.hidden = true;
-    // Links made while signed in with another teacher account stay with that account.
-    var local = activities.filter(function (item) { return item.token && !item.inAccount && item.status && item.status.exists && !item.status.otherAccount; });
-    if (!local.length) return;
-    showBanner(local.length + t(' activities on this computer are not in your account yet. Add them to see them on any device.'), t('Add to my account'), async function () {
-      try {
-        var response = await fetch('/api/teacher-library/activities/claim', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Library-Request': 'activities' }, body: JSON.stringify({ items: local.map(function (item) { return { kind: item.kind, id: item.id, deleteToken: item.token }; }) }) });
-        var result = await response.json();
-        if (!response.ok) throw new Error(result.error);
-        // Only the items the server accepted are in the account now; reload to see which.
-        if (result.added === local.length) local.forEach(function (item) { item.inAccount = true; });
-        banner.hidden = true;
-        find('activitiesStatus').textContent = result.added + t(' activities added to your account.') +
-          (result.skipped ? ' ' + result.skipped + t(' could not be added: they belong to another teacher account or their links have ended.') : '');
-        render();
-      } catch (error) { find('activitiesStatus').textContent = t('Your activities could not be added right now. Please try again.'); }
-    });
+    var open = activities.filter(function (item) { return item.token && !item.inAccount && item.status && item.status.exists; });
+    var local = open.filter(function (item) { return !item.status.otherAccount; });
+    // Made in this browser while signed in with another login (such as the admin sign-in).
+    var elsewhere = open.filter(function (item) { return item.status.otherAccount; });
+    if (adminLogin) {
+      if (open.length) showBanner(t('You are signed in with the admin login. Sign in with your teacher login to add these activities to your account.'), t('Switch login'), function () { location.href = '/.auth/logout?post_logout_redirect_uri=' + encodeURIComponent(location.pathname); });
+    } else if (local.length) {
+      showBanner(local.length + t(' activities on this computer are not in your account yet. Add them to see them on any device.'), t('Add to my account'), function (event) { claim(local, false, event.target); });
+    } else if (elsewhere.length) {
+      showBanner(elsewhere.length + t(' activities were made on this computer while you were signed in with another login (for example the admin sign-in). Move them to this account to see them here on any device. That other login will no longer list them.'),
+        t('Move to this account'), function (event) { claim(elsewhere, true, event.target); });
+    }
+  }
+
+  async function claim(list, move, trigger) {
+    trigger.disabled = true;
+    try {
+      var response = await fetch('/api/teacher-library/activities/claim', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Library-Request': 'activities' },
+        body: JSON.stringify({ move: move, items: list.map(function (item) { return { kind: item.kind, id: item.id, deleteToken: item.token }; }) }) });
+      var result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      // Only the items the server accepted are in the account now; reload to see which.
+      if (result.added === list.length) list.forEach(function (item) { item.inAccount = true; if (item.status) item.status.otherAccount = false; });
+      find('activitiesStatus').textContent = result.added + t(move ? ' activities moved to this account.' : ' activities added to your account.') +
+        (result.skipped ? ' ' + result.skipped + t(' could not be added because their links have ended or were made in another browser.') : '');
+      render();
+      offerClaim();
+    } catch (error) {
+      trigger.disabled = false;
+      find('activitiesStatus').textContent = t('Your activities could not be added right now. Please try again.');
+    }
   }
 
   async function start() {
