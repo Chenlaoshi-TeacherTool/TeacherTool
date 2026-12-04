@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#356e57">
+  <title>单元测试生成器 · Unit Test Maker - Chen Laoshi's Teaching Toolkit</title>
+  <%- include('../partials/seo', { pageDescription: 'Type a unit’s Chinese words to print a full unit test: write the word for each emoji, fill in the blanks, radicals and meanings, stroke counts, character structure, make words, make sentences, word order, reading and writing, with points and an answer key. 输入单元生词，生成整套单元测试：看图写词、选词填空、偏旁部首、数笔画、分辨结构、组词、造句、连词成句、阅读和作文，标分值，附答案。' }) %>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/stylesheets/site-theme.css">
+  <link rel="stylesheet" href="/low-prep/unit-test-maker/unit-test-maker.css?v=1">
+  <style id="ut-page-size">@page { size: A4; margin: 12mm; }</style>
+</head>
+<body class="ut-page">
+  <main class="ut-wrap">
+    <header class="ut-header ut-no-print">
+      <a href="/teaching-tools#low-prep-activities" class="back-btn">← Back to Teaching Tools</a>
+      <p class="ut-eyebrow">Printable test · 可打印考卷</p>
+      <h1>💯 单元测试生成器 · Unit Test Maker</h1>
+      <p>输入一个单元的生词，选好题型和分值，打印整套考卷和答案。Type a unit’s words, choose the parts and points, and print the test with its answer key. Radicals, strokes and structure fill in automatically; everything stays in your browser.</p>
+    </header>
+
+    <div class="ut-layout">
+      <section class="ut-controls ut-no-print" aria-label="Test settings">
+
+        <section class="ut-panel">
+          <div class="ut-panel-heading">
+            <span class="ut-step">1</span>
+            <h2>生词 · Vocabulary</h2>
+          </div>
+          <p class="ut-hint">一行一个词：<code>汉字 | 拼音 | English | 🍎</code>。拼音、英文可以不填；最后可以放一个 emoji，指定看图写词用的图。<br>One word per line. Pinyin and English are optional; add an emoji at the end to choose the picture.</p>
+          <textarea id="ut-words" rows="8" spellcheck="false" placeholder="苹果 | píng guǒ | apple | 🍎&#10;牛奶&#10;喜欢"></textarea>
+          <p id="ut-dict-status" class="ut-hint" aria-live="polite">正在载入词典… Loading the dictionary…</p>
+
+          <label for="ut-chars" class="ut-label">考查生字（可选）· Characters to test <small>偏旁 / 笔画 / 结构 / 组词</small></label>
+          <p class="ut-hint">不填就用上面生词里的字。Leave empty to use the characters in your words.</p>
+          <input type="text" id="ut-chars" placeholder="苹果香奶饭欢吃喝">
+
+          <label for="ut-sentences" class="ut-label">例句 · Sentences <small>选词填空 / 连词成句</small></label>
+          <p class="ut-hint">一行一句。选词填空想挖哪个词就用 [ ] 框起来，不框就自动挖生词。One sentence per line; put [ ] around the word to blank out.</p>
+          <textarea id="ut-sentences" rows="5" spellcheck="false" placeholder="我喜欢吃[苹果]。"></textarea>
+        </section>
+
+        <section class="ut-panel">
+          <div class="ut-panel-heading">
+            <span class="ut-step">2</span>
+            <h2>题型和分值 · Parts &amp; points</h2>
+          </div>
+          <div class="ut-type-head"><span>题型 Part</span><span>题数 Items</span><span>分值 Points</span></div>
+          <div id="ut-types" class="ut-types"></div>
+          <p class="ut-total" id="ut-total" aria-live="polite"></p>
+        </section>
+
+        <section class="ut-panel">
+          <div class="ut-panel-heading">
+            <span class="ut-step">3</span>
+            <h2>阅读 · Reading</h2>
+          </div>
+          <p class="ut-hint">粘贴一篇短文，再写题目。会员 AI 出阅读题即将推出。Paste a short passage and write the questions. AI-written passages for members are coming.</p>
+          <label for="ut-read-title" class="ut-label">短文标题 Passage title</label>
+          <input type="text" id="ut-read-title" placeholder="我的早饭">
+          <label for="ut-read-text" class="ut-label">短文 Passage</label>
+          <textarea id="ut-read-text" rows="6" spellcheck="false"></textarea>
+          <label for="ut-read-qs" class="ut-label">题目 Questions <small>一行一题 · one per line</small></label>
+          <p class="ut-hint">判断题：<code>判断：句子 = 对</code><br>选择题：<code>问题 | 选项 | 选项 | 选项 = A</code><br>问答题：<code>问题 = 参考答案</code>（“= 答案”可以不写）</p>
+          <textarea id="ut-read-qs" rows="5" spellcheck="false"></textarea>
+        </section>
+
+        <section class="ut-panel">
+          <div class="ut-panel-heading">
+            <span class="ut-step">4</span>
+            <h2>作文 · Writing</h2>
+          </div>
+          <label for="ut-essay-title" class="ut-label">题目 Topic</label>
+          <input type="text" id="ut-essay-title" placeholder="我最喜欢的食物">
+          <label for="ut-essay-prompt" class="ut-label">要求 Instructions</label>
+          <textarea id="ut-essay-prompt" rows="3" spellcheck="false"></textarea>
+          <div class="ut-grid2">
+            <div>
+              <label for="ut-essay-min" class="ut-label">不少于几个字 Minimum characters</label>
+              <input type="text" id="ut-essay-min" inputmode="numeric" placeholder="80">
+            </div>
+            <div>
+              <label for="ut-essay-grid" class="ut-label">方格数 Grid squares</label>
+              <select id="ut-essay-grid">
+                <option value="0">不要方格，用横线 Lines</option>
+                <option value="100">100</option>
+                <option value="150" selected>150</option>
+                <option value="200">200</option>
+                <option value="300">300</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section class="ut-panel">
+          <div class="ut-panel-heading">
+            <span class="ut-step">5</span>
+            <h2>汉字信息 · Character facts</h2>
+          </div>
+          <p class="ut-hint">部首、笔画和结构是自动查的，和课本不一样的地方可以直接改，下次还记得。Looked up automatically; correct anything that differs from your textbook and it is remembered.</p>
+          <div id="ut-facts" class="ut-facts"></div>
+          <div class="ut-row ut-row-tight"><button type="button" class="ut-link-btn" id="ut-facts-reset">↺ 恢复全部自动结果 Undo all corrections</button></div>
+        </section>
+
+        <section class="ut-panel">
+          <div class="ut-panel-heading">
+            <span class="ut-step">6</span>
+            <h2>版面 · Layout</h2>
+          </div>
+          <label for="ut-title" class="ut-label">标题 Title</label>
+          <input type="text" id="ut-title" placeholder="第一单元测试">
+          <label for="ut-subtitle" class="ut-label">副标题 Subtitle</label>
+          <input type="text" id="ut-subtitle" placeholder="三年级 · Unit 1">
+
+          <div class="ut-grid2">
+            <div>
+              <label for="ut-time" class="ut-label">考试时间（分钟）Minutes</label>
+              <input type="text" id="ut-time" inputmode="numeric" placeholder="40">
+            </div>
+            <div>
+              <label for="ut-versions" class="ut-label">试卷 Versions</label>
+              <select id="ut-versions">
+                <option value="1">1</option>
+                <option value="2">A 卷 + B 卷</option>
+              </select>
+            </div>
+            <div>
+              <label for="ut-paper" class="ut-label">纸张 Paper</label>
+              <select id="ut-paper">
+                <option value="A4">A4</option>
+                <option value="letter">Letter</option>
+              </select>
+            </div>
+            <div>
+              <label for="ut-font" class="ut-label">汉字字体 Font</label>
+              <select id="ut-font">
+                <option value="kai">楷体 Kai</option>
+                <option value="song">宋体 Song</option>
+                <option value="hei">黑体 Hei</option>
+              </select>
+            </div>
+            <div>
+              <label for="ut-size" class="ut-label">字号 Text size</label>
+              <select id="ut-size">
+                <option value="s">小 Small</option>
+                <option value="m" selected>中 Medium</option>
+                <option value="l">大 Large</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="ut-checks">
+            <label class="ut-check"><input type="checkbox" id="ut-pinyin"> <span>题目加拼音 Pinyin on questions</span></label>
+            <label class="ut-check"><input type="checkbox" id="ut-read-pinyin"> <span>阅读短文加拼音 Pinyin on the passage</span></label>
+            <label class="ut-check"><input type="checkbox" id="ut-info" checked> <span>姓名 / 班级 / 得分栏 Name, class and score line</span></label>
+            <label class="ut-check"><input type="checkbox" id="ut-answers" checked> <span>附答案和评分标准 Add answer key &amp; rubric</span></label>
+          </div>
+          <div id="ut-zh-slot" class="zh-script-slot"></div>
+        </section>
+      </section>
+
+      <section class="ut-preview" aria-label="Test preview">
+        <div class="ut-toolbar ut-no-print">
+          <button id="ut-shuffle" type="button" class="ut-secondary">🎲 重新出题 Shuffle</button>
+          <button id="ut-print" type="button" class="ut-primary">🖨️ 打印 / PDF Print</button>
+          <span id="ut-status" class="ut-status" aria-live="polite"></span>
+        </div>
+        <div class="ut-paper-scroll">
+          <div id="ut-output" class="ut-output"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="ut-no-print">
+    <%- include('../partials/tool-guide', { toolGuide: toolGuide }) %>
+  </div>
+
+  <script src="/vendor/pinyin-pro.js"></script>
+  <script src="/shared/zh-script.js?v=4"></script>
+  <script src="/shared/zh-content.js?v=4"></script>
+  <script src="/shared/emoji-core.js?v=learned-emoji-1"></script>
+  <script src="/shared/wordlist-handoff.js?v=1"></script>
+  <script src="/low-prep/unit-test-maker/unit-test-maker.js?v=1" defer></script>
+  <script src="/javascripts/account-coming-soon.js"></script>
+  <script src="/javascripts/milk-tea-footer.js"></script>
+</body>
+</html>
