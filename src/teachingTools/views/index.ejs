@@ -13,25 +13,9 @@
     <link rel="stylesheet" href="/stylesheets/tool-snapshots.css?v=1">
     <link rel="stylesheet" href="/shared/tool-favorites.css?v=2">
     <style>
-        .eyebrow {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 14px;
-            padding: 7px 14px;
-            border: 1px solid rgba(255, 249, 233, .44);
-            border-radius: 999px;
-            background: rgba(255, 255, 255, .08);
-            color: #ffe49a;
-            font-weight: 800;
-            letter-spacing: .03em;
-        }
         .home-paths-section { padding: 40px 20px 74px; }
         .home-paths-shell { max-width: 1160px; margin: 0 auto; }
-        .home-paths-header { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(280px, .7fr); gap: 48px; align-items: end; }
-        .home-paths-header .eyebrow { margin-bottom: 15px; border-color: var(--leaf-line); background: var(--leaf-wash); color: var(--leaf); }
         .home-paths-header h2 { max-width: 720px; margin: 0; color: var(--chalk); font-family: 'DM Serif Display', 'Noto Sans SC', serif; font-size: clamp(2.35rem, 4.4vw, 3.65rem); font-weight: 400; letter-spacing: -.02em; line-height: 1.06; }
-        .home-paths-header > p { margin: 0 0 5px; color: var(--muted); font-size: 1.03rem; line-height: 1.75; }
         .home-tools-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-top: 34px; }
         .home-tool-card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: 0 8px 20px rgba(24, 66, 55, .08); text-decoration: none; color: inherit; transition: transform .15s ease, box-shadow .15s ease; }
         .home-tool-card:hover { transform: translateY(-4px); box-shadow: 0 14px 26px rgba(24, 66, 55, .14); }
@@ -45,9 +29,7 @@
         .home-tool-card .fresh-badge { align-self: flex-start; margin: -6px 0 10px; }
         .home-fav-hint { margin: 18px 0 0; color: var(--muted); font-size: .95rem; }
         .home-newest { margin-bottom: 32px; }
-        .home-newest .eyebrow { margin-bottom: 12px; border-color: var(--leaf-line); background: var(--leaf-wash); color: var(--leaf); }
         .home-newest h2 { margin: 0; color: var(--chalk); font-family: 'DM Serif Display', 'Noto Sans SC', serif; font-size: clamp(1.8rem, 3vw, 2.4rem); font-weight: 400; }
-        .home-newest-intro { margin: 8px 0 0; color: var(--muted); }
         .home-newest-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
         .home-newest-card { border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: 0 6px 16px rgba(24, 66, 55, .07); transition: transform .15s ease, box-shadow .15s ease; }
         .home-newest-card:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(24, 66, 55, .12); }
@@ -76,7 +58,6 @@
         .home-chinese .btn:hover { background: linear-gradient(105deg, #1c5c4e, #52885e) !important; box-shadow: 0 5px 9px #2e503830; }
         .home-chinese .btn:focus-visible { outline: 3px solid #bb952e; outline-offset: 3px; }
         .home-chinese .home-chinese-all { margin-inline-start: auto; }
-        .eyebrow.eyebrow--sun { border-color: #f1d58c; background: #fff2c5; color: #8a5b15; }
         .home-finds-heading { font-size: clamp(2rem, 4vw, 3rem); }
         .home-paths-about { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 30px; padding: 17px 22px; border: 1px dashed #cbdac2; border-radius: 16px; color: var(--muted); }
         .home-paths-about strong { color: var(--chalk); }
@@ -105,7 +86,6 @@
             padding: 54px 20px 60px;
         }
         .feedback-copy { max-width: 560px; padding: 24px 0; }
-        .feedback-copy .eyebrow { margin-bottom: 15px; border-color: var(--leaf-line); background: var(--leaf-wash); color: var(--leaf); }
         .feedback-copy h2 { margin: 0; color: var(--chalk); font-family: 'DM Serif Display', 'Noto Sans SC', serif; font-size: clamp(2rem, 3.6vw, 2.8rem); font-weight: 400; line-height: 1.08; }
         .feedback-copy p { max-width: 390px; margin: 16px 0 0; color: var(--muted); line-height: 1.65; }
         .feedback-note { display: inline-flex; align-items: center; gap: 9px; margin-top: 20px; padding: 10px 14px; border: 1px solid var(--leaf-line); border-radius: 999px; background: var(--paper); color: var(--leaf); font-size: .82rem; font-weight: 800; text-decoration: none; transition: transform .15s ease, border-color .15s ease, background-color .15s ease; }
@@ -128,9 +108,7 @@
     <section class="home-paths-section" aria-labelledby="home-paths-heading">
         <div class="home-paths-shell">
             <section class="home-newest" aria-labelledby="home-newest-heading">
-                <div class="eyebrow"><%= t('home.newestEyebrow') %></div>
                 <h2 id="home-newest-heading"><%= t('home.newestHeading') %></h2>
-                <p class="home-newest-intro"><%= t('home.newestIntro') %></p>
                 <div class="home-newest-grid">
                     <% newestTools.forEach(function(tool) { %>
                     <div class="home-newest-card" data-fav-ref="<%= tool.href %>">
@@ -138,7 +116,7 @@
                             <span class="home-newest-icon" aria-hidden="true"><%= tool.icon || '✨' %></span>
                             <span class="home-newest-meta"><span class="fresh-badge fresh-badge--<%= tool.fresh %>"><%= t(tool.fresh === 'updated' ? 'home.freshUpdated' : 'home.freshNew') %></span> <time datetime="<%= tool.freshDate %>"><%= tool.freshDate.slice(5).replace('-', '/') %></time></span>
                             <h3><%= t(tool.titleKey) %></h3>
-                            <p><%= tool.fresh === 'updated' && tool.updated ? (lang === 'zh' ? tool.updated.zh : tool.updated.en) : t(tool.descKey) %></p>
+                            <p><%= tool.fresh === 'updated' && tool.updated ? (lang === 'zh' ? tool.updated.zh : tool.updated.en) : tool.short ? (lang === 'zh' ? tool.short.zh : tool.short.en) : t(tool.descKey) %></p>
                         </a>
                     </div>
                     <% }); %>
@@ -156,13 +134,8 @@
             </section>
 
             <%# Signed-in teachers with favorites see "My favorite tools" here instead (script at the end of the page). %>
-            <header class="home-paths-header" id="homeToolsHeader"
-                data-fav-eyebrow="<%= t('home.myToolsEyebrow') %>" data-fav-heading="<%= t('home.myToolsHeading') %>" data-fav-intro="<%= t('home.myToolsIntro') %>">
-                <div>
-                    <div class="eyebrow" id="homeToolsEyebrow"><%= t('home.pathsEyebrow') %></div>
-                    <h2 id="home-paths-heading"><%= t('home.pathsHeading') %></h2>
-                </div>
-                <p id="homeToolsIntro"><%= t('home.pathsIntro') %></p>
+            <header class="home-paths-header" id="homeToolsHeader" data-fav-heading="<%= t('home.myToolsHeading') %>">
+                <h2 id="home-paths-heading"><%= t('home.pathsHeading') %></h2>
             </header>
             <p class="home-fav-hint" id="homeFavHint" hidden>☆ <%= t('home.favHint') %></p>
 
@@ -194,7 +167,6 @@
     <section class="content-section" aria-labelledby="home-recommendations-heading">
         <div class="content-shell recommendation-feature">
             <div>
-                <div class="eyebrow eyebrow--sun"><%= t('home.findsEyebrow') %></div>
                 <h2 id="home-recommendations-heading" class="home-finds-heading"><%= t('home.findsHeading') %></h2>
                 <p><%= t('home.findsIntro') %></p>
                 <a class="btn" href="/classroom-finds"><%= t('home.findsCta') %></a>
@@ -228,7 +200,6 @@
 
     <section class="feedback-section" id="feedback" aria-labelledby="feedback-heading">
         <div class="feedback-copy">
-            <div class="eyebrow"><%= t('home.feedbackEyebrow') %></div>
             <h2 id="feedback-heading"><%= t('home.feedbackHeading') %></h2>
             <p><%= t('home.feedbackIntro') %></p>
             <a class="feedback-note" href="/feedback"><%= t('home.feedbackCta') %> <span aria-hidden="true">→</span></a>
@@ -242,7 +213,7 @@
     <script type="application/json" id="homeToolCards"><%- toolCardsJson %></script>
     <script src="/javascripts/account-coming-soon.js"></script>
     <script src="/shared/tool-favorites.js?v=2"></script>
-    <script src="/javascripts/home-favorites.js?v=1"></script>
+    <script src="/javascripts/home-favorites.js?v=2"></script>
     <script src="/javascripts/milk-tea-footer.js"></script>
 </body>
 </html>

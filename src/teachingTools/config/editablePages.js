@@ -4,7 +4,7 @@ var pages = {
   home: { title: '首页内容', href: '/', fields: [
     ['home.heroTitleLine1', '首页标题第一行'], ['home.heroTitleLine2', '首页标题第二行'],
     ['home.heroTitleTagline', '标题副标题'], ['home.heroIntro', '首页介绍'],
-    ['home.pathsHeading', '教学入口标题'], ['home.pathsIntro', '教学入口介绍'],
+    ['home.pathsHeading', '教学入口标题'],
     ['home.findsHeading', '教室好物标题'], ['home.findsIntro', '教室好物介绍'],
     ['home.feedbackHeading', '反馈区标题'], ['home.feedbackIntro', '反馈区介绍']
   ] },

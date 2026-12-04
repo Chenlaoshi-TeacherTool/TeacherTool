@@ -94,3 +94,12 @@ test('newest tools: latest launch or big update first; NEW/UPDATED badges last 1
   assert.equal(catalog.freshness({ added: '2026-11-01' }, '2026-11-23'), null);
   assert.equal(catalog.freshness({ added: '2026-09-01', updated: { date: '2026-11-20', en: 'x', zh: 'x' } }, '2026-11-23'), 'updated');
 });
+
+test('tools in the home page newest row have a one-line short description in both languages', function () {
+  var catalog = require('../config/tools');
+  catalog.newest(4).forEach(function (tool) {
+    if (tool.fresh === 'updated') return;
+    assert.ok(tool.short && tool.short.en && tool.short.zh, tool.href + ' needs short: { en, zh } in config/tools.js');
+    assert.ok(tool.short.zh.length <= 30, tool.href + ' short.zh should be one short sentence');
+  });
+});

@@ -16,12 +16,10 @@
   var MIN = 4;
   var MAX = 8;
   var popular = Array.prototype.slice.call(grid.querySelectorAll('[data-popular]'));
-  var eyebrow = document.getElementById('homeToolsEyebrow');
   var heading = document.getElementById('home-paths-heading');
-  var intro = document.getElementById('homeToolsIntro');
   var hint = document.getElementById('homeFavHint');
   var manage = document.getElementById('homeManageFavorites');
-  var original = { eyebrow: eyebrow.textContent, heading: heading.textContent, intro: intro.textContent };
+  var originalHeading = heading.textContent;
 
   function el(tag, className, text) { var node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node; }
 
@@ -52,10 +50,10 @@
     hint.hidden = !(signedIn === true && !mine.length);
     manage.hidden = !mine.length;
     if (!mine.length) {
-      eyebrow.textContent = original.eyebrow; heading.textContent = original.heading; intro.textContent = original.intro;
+      heading.textContent = originalHeading;
       grid.replaceChildren.apply(grid, popular);
     } else {
-      eyebrow.textContent = header.dataset.favEyebrow; heading.textContent = header.dataset.favHeading; intro.textContent = header.dataset.favIntro;
+      heading.textContent = header.dataset.favHeading;
       var shown = mine.slice(0, MAX).map(function (ref) { return favoriteCard(cards[ref]); });
       popular.forEach(function (node) {
         if (shown.length < MIN && mine.indexOf(node.dataset.favRef) === -1) shown.push(popularCard(node));
