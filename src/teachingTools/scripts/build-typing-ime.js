@@ -8,9 +8,13 @@
 // words it appears in (是、子、人、大 come first; rare variants come last), with a
 // boost for characters in the site's built-in classroom word list.
 //
-// Output: { s: { "shi": "是事时十…" }, w: { "jinnian": "今年|近年" } }
+// Output: { s: { "shi": "是事时十…" }, w: { "jinnian": "今年|近年" }, r: "的一是…", c: "老师|学生|…" }
 //   s — single characters per toneless syllable (ü written v), most common first
 //   w — words of 2–4 characters per toneless pinyin string, most common first
+//   r — common characters, most common first (the engine's whole-sentence guess uses it)
+//   c — everyday words (classroom list, beginner sentences, site text), preferred in sentences
+//   b — character pairs from scripts/data/beginner-sentences.txt with their counts (喝水: 2)
+//   k — dictionary words that appear in those sentences
 //
 // Run: node scripts/build-typing-ime.js
 
@@ -35,7 +39,9 @@ function onlyVariant(defs) {
   return (defs || []).every(function (d) { return /^(old |archaic |ancient |erroneous |Japanese )?variant of|^surname |^used in |^\(archaic\)|^\(old\)/i.test(d); });
 }
 
-// How common each character is, from four signals (no single one is good enough):
+// How common each character is, from five signals (no single one is good enough):
+//   scripts/data/common-chars.txt — about 3,000 characters in rough frequency
+//     order (hand-compiled); the strongest signal, so 去 comes before 取, 我 before 卧
 //   GB2312 level 1 — the 3,755 common characters (a big step up over the rest)
 //   the classroom word list (EN_DICT) — words teachers actually use
 //   the site's own Chinese text — real running text, so 的/是/你 rank high
@@ -65,10 +71,38 @@ var corpusRuns = []; // runs of Chinese text, for counting how often a word is u
     corpusRuns.push((content.match(/[㐀-鿿]{2,}/g) || []).join('|'));
   });
 })(ROOT);
+var common = Object.create(null);
+Array.from(fs.readFileSync(path.join(__dirname, 'data/common-chars.txt'), 'utf8').replace(/\s+/g, '')).forEach(function (ch, index) {
+  if (common[ch] === undefined) common[ch] = index;
+});
+var COMMON_SIZE = Object.keys(common).length;
 var score = Object.create(null);
 Object.keys(wordCount).forEach(function (ch) {
-  score[ch] = (level1.has(ch) ? 1000 : 0) + Math.log1p(corpus[ch] || 0) * 60 + Math.log1p(classroom[ch] || 0) * 80 + Math.log1p(wordCount[ch]) * 25;
+  score[ch] = (common[ch] !== undefined ? 600 * (Math.log(COMMON_SIZE + 1) - Math.log(common[ch] + 1)) : 0) + (level1.has(ch) ? 1000 : 0) + Math.log1p(corpus[ch] || 0) * 60 + Math.log1p(classroom[ch] || 0) * 80 + Math.log1p(wordCount[ch]) * 25;
 });
+
+// How a character is read inside dictionary words: 读 is dú in almost every word,
+// 都 is dōu in many, 么 is me — so a rarely used reading does not rank as high as the character.
+var readings = Object.create(null);
+Object.keys(cedict).forEach(function (word) {
+  if (!HAN.test(word) || word.length < 2 || word.length > 4) return;
+  var chars = Array.from(word);
+  cedict[word].forEach(function (entry) {
+    var syls = (entry.py || '').trim().split(/\s+/).map(toneless);
+    if (syls.length !== chars.length) return;
+    chars.forEach(function (ch, i) {
+      var r = readings[ch] || (readings[ch] = Object.create(null));
+      r[syls[i]] = (r[syls[i]] || 0) + 1;
+    });
+  });
+});
+function readingShare(ch, syl) {
+  var r = readings[ch];
+  if (!r) return 1;
+  var total = Object.keys(r).reduce(function (sum, key) { return sum + r[key]; }, 0);
+  return total < 3 ? 1 : (r[syl] || 0) / total;
+}
+var first = JSON.parse(fs.readFileSync(path.join(__dirname, 'data/ime-first.json'), 'utf8'));
 
 // Characters per syllable.
 var bySyllable = Object.create(null);
@@ -78,7 +112,9 @@ Object.keys(cedict).forEach(function (ch) {
     var syl = toneless(entry.py || '');
     if (!/^[a-z]+$/.test(syl)) return;
     // A rare second reading that is only a variant or a surname sits at the back.
-    var weight = (score[ch] || 0) * (index === 0 ? 1 : onlyVariant(entry.d) ? 0.05 : 0.4);
+    var weight = (score[ch] || 0) * (index === 0 ? 1 : onlyVariant(entry.d) ? 0.05 : 0.4) * (0.2 + 0.8 * readingShare(ch, syl));
+    var picked = (first[syl] || '').indexOf(ch);
+    if (picked >= 0) weight = 1e7 - picked;
     var list = bySyllable[syl] || (bySyllable[syl] = new Map());
     list.set(ch, Math.max(list.get(ch) || 0, weight));
   });
@@ -122,14 +158,40 @@ Object.keys(cedict).forEach(function (word) {
   });
 });
 var w = {};
+var kept = new Set();
 Object.keys(byKey).sort().forEach(function (key) {
-  w[key] = byKey[key].sort(function (a, b) { return b[1] - a[1]; }).slice(0, MAX_WORDS_PER_KEY).map(function (pair) { return pair[0]; }).join('|');
+  w[key] = byKey[key].sort(function (a, b) { return b[1] - a[1]; }).slice(0, MAX_WORDS_PER_KEY).map(function (pair) { kept.add(pair[0]); return pair[0]; }).join('|');
 });
 
-var json = JSON.stringify({ s: s, w: w });
+// Global character order for the sentence guess: the common list first, then the rest by score.
+var r = Object.keys(score).sort(function (a, b) {
+  var ca = common[a] === undefined ? Infinity : common[a];
+  var cb = common[b] === undefined ? Infinity : common[b];
+  return ca - cb || score[b] - score[a];
+}).slice(0, 6000).join('');
+
+// Beginner sentences (scripts/data/beginner-sentences.txt): which characters follow
+// each other (b, for the sentence guess) and which words students actually write.
+var sentenceText = fs.readFileSync(path.join(__dirname, 'data/beginner-sentences.txt'), 'utf8')
+  .split(/\r?\n/).filter(function (line) { return line && line[0] !== '#'; }).join('\n');
+var b = Object.create(null);
+(sentenceText.match(/[㐀-鿿]{2,}/g) || []).forEach(function (run) {
+  var chars = Array.from(run);
+  for (var i = 1; i < chars.length; i += 1) b[chars[i - 1] + chars[i]] = (b[chars[i - 1] + chars[i]] || 0) + 1;
+});
+
+// Everyday words: the classroom list, words in the beginner sentences, and words
+// the site's own text uses a lot (its UI text is noisy, hence the high bar).
+var c = Array.from(kept).filter(function (word) { return enDict[word] || sentenceText.indexOf(word) >= 0 || usage(word) >= 8; }).sort().join('|');
+
+// Words that appear in the beginner sentences (哥哥, 读书): the strongest sign a student means them.
+var k = Array.from(kept).filter(function (word) { return sentenceText.indexOf(word) >= 0; }).sort().join('|');
+
+var json = JSON.stringify({ s: s, w: w, r: r, c: c, b: b, k: k });
 var out = path.join(ROOT, 'public/low-prep/chinese-typing/ime-data.json.gz');
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, zlib.gzipSync(json, { level: 9 }));
+console.log('everyday words', c.split('|').length, 'pairs', Object.keys(b).length);
 console.log('syllables', Object.keys(s).length, 'word keys', Object.keys(w).length, 'json', json.length, 'gz', fs.statSync(out).size);
-['shi', 'ta', 'de', 'ni', 'jin', 'lv', 'xue'].forEach(function (syl) { console.log(syl, s[syl].slice(0, 20)); });
+['shi', 'ta', 'de', 'ni', 'jin', 'lv', 'xue', 'qu', 'wo', 'zai'].forEach(function (syl) { console.log(syl, s[syl].slice(0, 20)); });
 ['jinnian', 'shangke', 'xuesheng', 'mingtian', 'zaijian', 'shijian'].forEach(function (key) { console.log(key, w[key]); });

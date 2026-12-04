@@ -136,18 +136,24 @@ router.post('/play/:id/attempt', loadManifest, requireAssessment, async function
 router.post('/play/:id/submit', loadManifest, requireAssessment, async function (req, res, next) {
   try {
     var existing = await storage.getSubmission(req.params.id, req.studentName);
-    if (existing) return res.status(409).json({ error: 'This name has already submitted this quiz.', submission: existing });
     var manifest = req.gameShareManifest;
     var adapter = registry.get(manifest.gameType, manifest.version);
+    // Links with `resubmit` (中文输入框) keep only the latest version of each student's work.
+    var again = Boolean(existing && adapter.resubmit);
+    if (existing && !again) return res.status(409).json({ error: 'This name has already submitted this quiz.', submission: existing });
     var submission;
     if (adapter.collectsWork) {
       submission = Object.assign({ studentName: req.studentName }, adapter.cleanWork(manifest.payload, req.body.work), { submittedAt: new Date().toISOString() });
+      if (adapter.resubmit) {
+        submission.firstSubmittedAt = (existing && (existing.firstSubmittedAt || existing.submittedAt)) || submission.submittedAt;
+        submission.times = existing ? (Number(existing.times) || 1) + 1 : 1;
+      }
     } else {
       var answers = req.body.answers;
       var correct = adapter.grade(manifest.payload, answers);
       submission = { studentName: req.studentName, answers: answers, correct: correct, score: correct.filter(Boolean).length, submittedAt: new Date().toISOString() };
     }
-    if (!(await storage.saveSubmission(req.params.id, req.studentName, submission))) {
+    if (!(await storage.saveSubmission(req.params.id, req.studentName, submission, { replace: Boolean(adapter.resubmit) }))) {
       return res.status(409).json({ error: 'This name has already submitted this quiz.', submission: await storage.getSubmission(req.params.id, req.studentName) });
     }
     res.status(201).json({ submission: submission });

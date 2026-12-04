@@ -19,6 +19,7 @@
     'vocabulary-gacha': { icon: '🎲', label: chinese ? '词汇扭蛋机' : 'Vocabulary Gacha', tool: '/teaching-tools/vocabulary-gacha' },
     'chinese-typing': { icon: '⌨️', label: chinese ? '中文打字 · 练习版' : 'Chinese Typing · Practice', tool: '/teaching-tools/chinese-typing' },
     'chinese-typing-exam': { icon: '⌨️', label: chinese ? '中文打字 · 考试版' : 'Chinese Typing · Test', tool: '/teaching-tools/chinese-typing' },
+    'chinese-input': { icon: '✍️', label: chinese ? '中文输入框 · 收作业' : 'Chinese Input Box · Writing', tool: '/teaching-tools/chinese-input' },
     book: { icon: '📖', label: 'Book', tool: '/teaching-tools/book-generator' }
   };
   var find = function (id) { return document.getElementById(id); };
@@ -229,8 +230,11 @@
       if (status && status.gallery) {
         var ladder = item.type === 'sentence-ladder';
         var typing = item.type === 'chinese-typing-exam';
-        var gallery = element('a', chinese ? (typing ? '查看成绩' : ladder ? '查看作业' : '查看作品') : (typing ? 'View scores' : ladder ? 'View answers' : 'View drawings'), 'small-button is-primary');
-        gallery.href = typing ? '/teaching-tools/chinese-typing?results=' + encodeURIComponent(item.id) : (ladder ? '/teaching-tools/sentence-ladder' : '/teaching-tools/pixel-art') + '?gallery=' + encodeURIComponent(item.id);
+        var writing = item.type === 'chinese-input';
+        var gallery = element('a', chinese ? (typing ? '查看成绩' : ladder || writing ? '查看作业' : '查看作品') : (typing ? 'View scores' : writing ? 'View writing' : ladder ? 'View answers' : 'View drawings'), 'small-button is-primary');
+        gallery.href = typing ? '/teaching-tools/chinese-typing?results=' + encodeURIComponent(item.id)
+          : writing ? '/teaching-tools/chinese-input?results=' + encodeURIComponent(item.id)
+          : (ladder ? '/teaching-tools/sentence-ladder' : '/teaching-tools/pixel-art') + '?gallery=' + encodeURIComponent(item.id);
         actions.appendChild(gallery);
       }
       if (item.kind === 'game' && item.inAccount && item.canRelink) actions.appendChild(shareLink(item));

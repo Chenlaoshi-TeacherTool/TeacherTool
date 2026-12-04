@@ -27,6 +27,7 @@ register(require('./games/boardGamesGame'));
 register(require('./games/escapePathGame'));
 register(require('./games/chineseTypingGame').practice);
 register(require('./games/chineseTypingGame').exam);
+register(require('./games/chineseInputGame'));
 require('./games/formTemplateGame').adapters.forEach(register);
 
 module.exports = { register: register, get: get };

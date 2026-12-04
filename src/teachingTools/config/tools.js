@@ -94,6 +94,7 @@ var TOOLS = [
   { href: '/teaching-tools/component-cards', added: '2026-11-23', icon: '🎨', titleKey: 'teachingToolsIndex.componentCardsTitle', scopeKey: 'teachingToolsIndex.componentCardsScope', descKey: 'teachingToolsIndex.componentCardsDesc', actionKey: 'teachingToolsIndex.openGenerator', section: 'hanzi', uses: ['print', 'project'], subject: 'chinese' },
   { href: '/teaching-tools/character-unscrambler', added: '2026-11-02', icon: '✂️', titleKey: 'teachingToolsIndex.charUnscramblerTitle', scopeKey: 'teachingToolsIndex.charUnscramblerScope', descKey: 'teachingToolsIndex.charUnscramblerDesc', actionKey: 'teachingToolsIndex.openGenerator', section: 'hanzi', uses: ['print'], subject: 'chinese' },
   { href: '/teaching-tools/chinese-typing', added: '2026-12-02', short: { en: 'Send students a link to type Chinese; see accuracy and time', zh: '发练习链接给学生在线打字，看正确率和用时' }, icon: '⌨️', keywords: ['打字', 'typing', '输入法', 'keyboard', '拼音', 'pinyin', '正确率', 'test'], titleKey: 'teachingToolsIndex.typingTitle', scopeKey: 'teachingToolsIndex.typingScope', descKey: 'teachingToolsIndex.typingDesc', actionKey: 'teachingToolsIndex.openActivity', section: 'hanzi', uses: ['independent'], subject: 'chinese' },
+  { href: '/teaching-tools/chinese-input', added: '2026-12-03', short: { en: 'A box where students type Chinese without a Chinese keyboard', zh: '没有中文输入法也能打中文，会员可以收作业' }, icon: '✍️', keywords: ['输入法', 'input', 'keyboard', '打字', 'typing', '拼音', 'pinyin', '写作', 'writing', 'chromebook', '交作业', 'submit'], titleKey: 'teachingToolsIndex.chineseInputTitle', scopeKey: 'teachingToolsIndex.chineseInputScope', descKey: 'teachingToolsIndex.chineseInputDesc', actionKey: 'teachingToolsIndex.openTool', section: 'hanzi', uses: ['independent'], subject: 'chinese' },
   { href: '/teaching-tools/yu-duoyinzi-font', added: '2026-08-21', icon: '🈶', keywords: ['多音字', 'polyphonic'], titleKey: 'teachingToolsIndex.fontTitle', scopeKey: 'teachingToolsIndex.fontScope', descKey: 'teachingToolsIndex.fontDesc', actionKey: 'teachingToolsIndex.viewAndDownload', section: 'hanzi', uses: ['print'], subject: 'chinese' },
   { href: '/teaching-tools/independent-reading', added: '2026-08-11', icon: '📖', titleKey: 'teachingToolsIndex.independentReadingTitle', scopeKey: 'teachingToolsIndex.independentReadingScope', descKey: 'teachingToolsIndex.independentReadingDesc', actionKey: 'teachingToolsIndex.openActivity', section: 'reading', uses: ['print'] },
   { href: '/teaching-tools/book-generator', added: '2026-08-25', icon: '🎧', titleKey: 'teachingToolsIndex.bookGenTitle', scopeKey: 'teachingToolsIndex.bookGenScope', descKey: 'teachingToolsIndex.bookGenDesc', actionKey: 'teachingToolsIndex.openTool', section: 'reading', uses: ['independent'], limitedFree: true },
@@ -140,7 +141,7 @@ var DIRECTORY = {
     'paper-games': 'tearPaperBingoTitle'
   },
   'online-practice': {
-    practice: 'wordMatchTitle pixelArtTitle sentenceReorderTitle hanziWordChoiceTitle timeMachineTitle measureWordsTitle wouldYouRatherTitle sentenceLadderTitle typingTitle',
+    practice: 'wordMatchTitle pixelArtTitle sentenceReorderTitle hanziWordChoiceTitle timeMachineTitle measureWordsTitle wouldYouRatherTitle sentenceLadderTitle typingTitle chineseInputTitle',
     creation: 'bookGenTitle socialMediaHubTitle'
   },
   printables: {

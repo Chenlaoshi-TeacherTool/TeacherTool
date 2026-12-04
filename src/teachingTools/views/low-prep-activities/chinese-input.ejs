@@ -1,0 +1,104 @@
+<% var zh = lang === 'zh'; function L(en, cn) { return zh ? cn : en; } %><!DOCTYPE html>
+<html lang="<%= lang %>">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#356e57">
+  <title>中文输入框 · Chinese Input Box - Chen Laoshi's Teaching Toolkit</title>
+  <%- include('../partials/seo', { pageDescription: 'Type Chinese in the browser with no Chinese keyboard installed: a writing box with a built-in pinyin keyboard and Chinese punctuation. Members can send a link and collect what students write. 中文输入框：电脑没有中文输入法也能打中文，自带拼音键盘和中文标点；会员可以发链接收学生写的中文。', noindex: studentOnly }) %>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/stylesheets/site-theme.css">
+  <% if (!studentOnly) { %><link rel="stylesheet" href="/shared/game-sharing.css?v=template1"><% } %>
+  <link rel="stylesheet" href="/low-prep/chinese-input/chinese-input.css?v=1">
+</head>
+<body class="ci-page<%= studentOnly ? ' ci-student-page' : '' %>" data-lang="<%= lang %>" data-student="<%= studentOnly ? '1' : '' %>">
+  <main class="ci-wrap">
+    <header class="ci-header">
+      <% if (!studentOnly) { %><a href="/teaching-tools#low-prep-activities" class="back-btn back-btn--light"><%= L('← Back to Teaching Tools', '← 返回教学工具') %></a><% } %>
+      <h1>⌨️ <%= L('Chinese Input Box', '中文输入框') %></h1>
+      <% if (studentOnly) { %>
+        <p>在下面的框里打中文：打拼音（ü 打 v），按空格或数字选字。写完可以复制，贴到你要交作业的地方。<br>Type pinyin in the box (v for ü), then press Space or a number to pick a character. Copy your writing when you are done.</p>
+      <% } else { %>
+        <p><%= L('For computers with no Chinese keyboard: students type pinyin in the box and pick characters, with Chinese punctuation built in. They copy what they wrote into a doc or assignment. Members can also send a link and collect everyone’s writing.', '学校电脑没有中文输入法也能打中文：学生在框里打拼音选字，中文标点也能打。写完复制，贴到 Google Doc 或作业里。会员还可以发一个交作业链接，收全班写的中文。') %></p>
+      <% } %>
+    </header>
+
+    <section class="ci-panel" aria-labelledby="ciBoxHeading">
+      <div class="ci-panel-head">
+        <h2 id="ciBoxHeading"><%= studentOnly ? '✍️ 打中文 Type Chinese' : L('✍️ The input box', '✍️ 输入框') %></h2>
+        <span id="ciScriptSlot"></span>
+      </div>
+      <div id="ciEditor"></div>
+      <p class="ci-hint">⌨️ 打拼音，按 <kbd>空格</kbd> 选第一个，按 <kbd>1</kbd>–<kbd>9</kbd> 选别的，<kbd>,</kbd> <kbd>.</kbd> 翻页；不打拼音时按 <kbd>,</kbd> <kbd>.</kbd> <kbd>?</kbd> <kbd>!</kbd> 就是中文标点。写的字会保存在这台电脑的浏览器里。<br>Type pinyin, press Space for the first choice or 1–9 for another; , and . turn pages. When you're not typing pinyin, , . ? ! give Chinese punctuation. Your writing is kept in this browser.</p>
+    </section>
+
+    <% if (!studentOnly) { %>
+    <section class="ci-panel" aria-labelledby="ciShareHeading">
+      <h2 id="ciShareHeading"><%= L('🔗 Send the box to students', '🔗 把输入框发给学生') %> <span class="ci-badge ci-badge-free"><%= L('Free', '免费') %></span></h2>
+      <p><%= L('A page with only the input box, nothing to sign up for. Nothing is saved on our server; students copy their writing out.', '一个只有输入框的页面，学生不用登录。网站不保存学生写的内容，学生自己复制出来。') %></p>
+      <div class="ci-actions">
+        <input id="ciStudentUrl" class="ci-input ci-url" readonly>
+        <button id="ciCopyStudentUrl" class="ci-btn ci-btn-primary" type="button">📋 <%= L('Copy link', '复制链接') %></button>
+        <a id="ciOpenStudentUrl" class="ci-btn" target="_blank" rel="noopener"><%= L('Open', '打开') %></a>
+      </div>
+    </section>
+
+    <section class="ci-panel" aria-labelledby="ciLinkHeading">
+      <h2 id="ciLinkHeading"><%= L('📥 Collect students’ writing', '📥 收学生写的中文') %> <span class="ci-badge"><%= L('Members', '会员') %></span></h2>
+      <p><%= L('Students open your link, write their name and type. When they hand in, you see what they wrote. They can change it and hand in again — you always see the latest version.', '学生打开你的链接，写名字，然后打字交给你。交了以后还可以改，再交一次；你看到的是最后一版。') %></p>
+      <label class="ci-field"><span><%= L('Title (students see it)', '标题（学生会看到）') %></span><input id="ciTitle" class="ci-input" maxlength="120" placeholder="<%= L('e.g. My weekend', '例如：我的周末') %>"></label>
+      <label class="ci-field"><span><%= L('Task for students (optional)', '写作要求（可以不填）') %></span>
+        <textarea id="ciPrompt" class="ci-input ci-prompt" maxlength="1000" placeholder="<%= L('e.g. Write 5 sentences about your weekend. Use at least 3 words from the word bank.', '例如：写 5 句话介绍你的周末，至少用 3 个生词。') %>"></textarea>
+      </label>
+      <label class="ci-field"><span><%= L('Word bank (optional) — students click to insert, and see which they have used', '生词（可以不填）：学生可以点词插入，也能看到哪些已经用了') %></span>
+        <textarea id="ciWords" class="ci-input ci-words" placeholder="周末&#10;公园&#10;一起&#10;开心"></textarea>
+      </label>
+      <div class="ci-settings">
+        <label class="ci-inline"><span><%= L('At least', '至少写') %></span> <input id="ciMin" class="ci-input ci-num" type="number" min="0" max="3000" step="10" value="0"> <span><%= L('characters (0 = no minimum)', '个字（0 = 不限）') %></span></label>
+        <label class="ci-inline"><input id="ciWebKeyboard" type="checkbox" checked> <span><%= L('Start with the web pinyin keyboard on', '默认打开网页拼音键盘') %></span></label>
+      </div>
+      <div class="ci-actions">
+        <button id="ciExample" class="ci-btn ci-btn-small" type="button">✨ <%= L('Fill in an example', '填一个示范') %></button>
+        <button id="ciShare" class="ci-btn ci-btn-primary" type="button">🔗 <%= L('Create link', '生成交作业链接') %></button>
+      </div>
+      <p class="ci-hint"><%= L('Collecting student work is part of the', '收学生作业是') %> <a href="/membership"><%= L('teacher membership', '会员功能') %></a><%= L('. Links stay open for 180 days and also appear in My activities.', '。链接有效 180 天，也会出现在「我的活动」里。') %></p>
+      <div id="ciLinks" class="ci-links"></div>
+
+      <div id="ciResultsBox" class="ci-results" hidden>
+        <div class="ci-results-head">
+          <h3 id="ciResultsTitle"></h3>
+          <div class="ci-actions">
+            <button id="ciResultsReload" class="ci-btn ci-btn-small" type="button">↻ <%= L('Refresh', '刷新') %></button>
+            <button id="ciResultsPrint" class="ci-btn ci-btn-small" type="button">🖨 <%= L('Print all', '全部打印') %></button>
+            <button id="ciResultsCsv" class="ci-btn ci-btn-small" type="button">⬇ <%= L('Download spreadsheet (CSV)', '下载表格 (CSV)') %></button>
+          </div>
+        </div>
+        <p id="ciResultsPrompt" class="ci-results-prompt"></p>
+        <p id="ciResultsStatus" class="ci-hint" role="status"></p>
+        <div class="ci-sort" id="ciSort" hidden>
+          <span><%= L('Sort:', '排序：') %></span>
+          <button type="button" class="ci-btn ci-btn-small" data-sort="name"><%= L('Name', '名字') %></button>
+          <button type="button" class="ci-btn ci-btn-small" data-sort="time"><%= L('Latest', '最新') %></button>
+          <button type="button" class="ci-btn ci-btn-small" data-sort="chars"><%= L('Characters', '字数') %></button>
+        </div>
+        <div id="ciCards" class="ci-cards"></div>
+      </div>
+    </section>
+    <% } %>
+  </main>
+
+  <% if (!studentOnly) { %><%- include('../partials/tool-guide', { toolGuide: toolGuide }) %><% } %>
+
+  <script src="/shared/zh-script.js?v=4"></script>
+  <script src="/shared/zh-content.js?v=4"></script>
+  <% if (!studentOnly) { %><script src="/shared/game-sharing.js?v=zh1" defer></script><% } %>
+  <script src="/low-prep/chinese-typing/typing-ime.js?v=3"></script>
+  <script src="/low-prep/chinese-input/input-core.js?v=1"></script>
+  <script src="/low-prep/chinese-input/input-editor.js?v=1"></script>
+  <script src="/low-prep/chinese-input/chinese-input.js?v=1" defer></script>
+  <% if (!studentOnly) { %>
+  <script src="/javascripts/account-coming-soon.js"></script>
+  <script src="/javascripts/milk-tea-footer.js"></script>
+  <% } %>
+</body>
+</html>

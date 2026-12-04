@@ -116,12 +116,14 @@ async function getSubmission(shareId, studentName) {
   }
 }
 
-async function saveSubmission(shareId, studentName, submission) {
+// options.replace: overwrite an earlier submission (links where students may hand in again).
+async function saveSubmission(shareId, studentName, submission, options) {
   var key = submissionKey(shareId, studentName);
+  var replace = Boolean(options && options.replace);
   if (isAzureConfigured()) {
     try {
       await getContainerClient().getBlockBlobClient(key).uploadData(Buffer.from(JSON.stringify(submission)), {
-        conditions: { ifNoneMatch: '*' },
+        conditions: replace ? undefined : { ifNoneMatch: '*' },
         blobHTTPHeaders: { blobContentType: 'application/json; charset=utf-8' }
       });
       return true;
@@ -134,6 +136,10 @@ async function saveSubmission(shareId, studentName, submission) {
   await fs.mkdir(path.dirname(destination), { recursive: true });
   var temporary = destination + '.' + require('crypto').randomUUID() + '.tmp';
   await fs.writeFile(temporary, JSON.stringify(submission), 'utf8');
+  if (replace) {
+    await fs.rename(temporary, destination);
+    return true;
+  }
   try {
     await fs.link(temporary, destination);
     return true;

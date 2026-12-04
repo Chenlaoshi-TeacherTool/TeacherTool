@@ -15,11 +15,12 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var DATA_URL = '/low-prep/chinese-typing/ime-data.json.gz?v=1';
+  var DATA_URL = '/low-prep/chinese-typing/ime-data.json.gz?v=2';
   var PAGE = 9;
   var loading = null;
 
-  function createEngine(data) {
+  // tune: optional cost overrides (for tests and tuning).
+  function createEngine(data, tune) {
     var syl = Object.create(null);
     var prefixes = Object.create(null);
     Object.keys(data.s).forEach(function (s) {
@@ -88,6 +89,82 @@
       return out;
     }
 
+    // ----- Whole-sentence guess -----
+    // Students often type a whole sentence (woshixuesheng). Choose the cheapest way to
+    // cover every syllable with words and single characters, where a common
+    // character is cheap and a dictionary word costs a little more than its
+    // characters' commonness alone: 我是学生, not 卧室学生.
+    var charRank = Object.create(null);
+    Array.from(data.r || '').forEach(function (ch, index) { charRank[ch] = index; });
+    var everyday = Object.create(null);
+    String(data.c || '').split('|').forEach(function (word) { if (word) everyday[word] = true; });
+    var T = Object.assign({
+      single: 1,       // extra cost of a single character
+      order: 1,        // per place down a syllable's list
+      word: 1,         // extra cost of a dictionary word
+      share: 0.7,      // how much a word's characters' commonness counts
+      everyday: 2.5,   // discount for everyday words (老师, 喜欢 …)
+      wordOrder: 0.2,  // per place down a pinyin key's word list
+      rare: 4,         // extra cost of a word that is not an everyday word
+      pair: 3,         // discount per log-count of a known character pair
+      pairBase: 3,     // discount for any known character pair
+      seen: 2          // discount for a word used in the beginner sentences
+    }, tune || {});
+
+    function charCost(ch) {
+      var rank = charRank[ch];
+      return Math.log((rank === undefined ? 8000 : rank) + 2);
+    }
+
+    var pairs = data.b || {};
+    var seenWord = Object.create(null);
+    String(data.k || '').split('|').forEach(function (word) { if (word) seenWord[word] = true; });
+
+    // A few likely characters for one syllable: [{ text, cost }].
+    function charOptions(syl) {
+      return Array.from(data.s[syl] || '').slice(0, 12).map(function (ch, index) {
+        // The syllable's own order (common readings, beginner picks) counts too.
+        return { text: ch, cost: charCost(ch) + index * T.order + T.single };
+      }).sort(function (a, b) { return a.cost - b.cost; }).slice(0, 6);
+    }
+
+    function wordOptions(key) {
+      return String(data.w[key] || '').split('|').filter(Boolean).map(function (word, index) {
+        return { text: word, cost: T.share * Array.from(word).reduce(function (sum, ch) { return sum + charCost(ch); }, 0) + T.word + index * T.wordOrder + (everyday[word] ? -T.everyday : T.rare) - (seenWord[word] ? T.seen : 0) };
+      });
+    }
+
+    // Characters that often follow each other in beginner sentences (喝水, 一只) cost less.
+    function pairBonus(prev, next) {
+      var count = prev ? pairs[prev + next] : 0;
+      return count ? T.pair * Math.log(1 + count) + T.pairBase : 0;
+    }
+
+    // syls: complete toneless syllables. Returns the guessed text, or ''.
+    // best[i] keeps a few partial guesses for syllables 0..i, keyed by their last character.
+    function sentence(syls) {
+      var n = syls.length;
+      var best = [[{ cost: 0, text: '', last: '' }]];
+      for (var i = 1; i <= n; i += 1) {
+        var states = Object.create(null);
+        for (var len = 1; len <= Math.min(4, i); len += 1) {
+          var options = len === 1 ? charOptions(syls[i - 1]) : wordOptions(syls.slice(i - len, i).join(''));
+          if (!options.length) continue;
+          best[i - len].forEach(function (from) {
+            options.forEach(function (piece) {
+              var chars = Array.from(piece.text);
+              var cost = from.cost + piece.cost - pairBonus(from.last, chars[0]);
+              var last = chars[chars.length - 1];
+              if (!states[last] || cost < states[last].cost) states[last] = { cost: cost, text: from.text + piece.text, last: last };
+            });
+          });
+        }
+        best[i] = Object.keys(states).map(function (k) { return states[k]; }).sort(function (a, b) { return a.cost - b.cost; }).slice(0, 8);
+        if (!best[i].length) return '';
+      }
+      return best[n][0].text;
+    }
+
     // Candidates for what the student has typed: [{ text, consume }] where
     // consume is how many letters of the buffer the candidate uses up.
     function candidates(buffer) {
@@ -103,6 +180,8 @@
       }
       var whole = pieces.filter(function (piece) { return piece.complete; });
       var allComplete = whole.length === pieces.length;
+      // Several whole syllables: the best guess for the whole sentence comes first.
+      if (allComplete && pieces.length >= 2) add(sentence(pieces.map(function (p) { return p.text; })), buffer.length);
       // The whole buffer as one word (also while the last syllable is half typed).
       if (pieces.length >= 2) {
         if (allComplete) (data.w[pieces.map(function (p) { return p.text; }).join('')] || '').split('|').forEach(function (word) { add(word, buffer.length); });
@@ -124,7 +203,7 @@
       return String(buffer || '').slice(candidate.consume).replace(/^'+/, '');
     }
 
-    return { segment: segment, candidates: candidates, rest: rest };
+    return { segment: segment, candidates: candidates, rest: rest, sentence: sentence };
   }
 
   function load(url) {
@@ -244,7 +323,13 @@
 
     return {
       clear: function () { buffer = ''; update(); },
-      busy: function () { return Boolean(buffer); }
+      busy: function () { return Boolean(buffer); },
+      // Commits the first candidate (e.g. before a punctuation key), or keeps
+      // the letters as typed when nothing matches.
+      commitFirst: function () {
+        for (var guard = 0; buffer && list.length && guard < 20; guard += 1) choose(list[page * PAGE] || list[0]);
+        if (buffer) { options.commit(buffer); buffer = ''; update(); }
+      }
     };
   }
 
