@@ -80,7 +80,7 @@
       'essay-title', 'essay-prompt', 'essay-min', 'essay-grid', 'facts', 'facts-reset', 'title', 'subtitle',
       'time', 'versions', 'paper', 'font', 'size', 'pinyin', 'read-pinyin', 'info', 'answers',
       'shuffle', 'print', 'status', 'output', 'page-size', 'level', 'known', 'read-check',
-      'ai-topic', 'ai-length', 'ai-tf', 'ai-mc', 'ai-short', 'ai-go', 'ai-status'].forEach(function (id) {
+      'py-chars', 'essay-pinyin', 'essay-py-ok', 'ai-topic', 'ai-length', 'ai-tf', 'ai-mc', 'ai-short', 'ai-go', 'ai-status'].forEach(function (id) {
       el[id.replace(/-(\w)/g, function (m, c) { return c.toUpperCase(); })] = document.getElementById('ut-' + id);
     });
 
@@ -222,7 +222,8 @@
       title: el.title.value, subtitle: el.subtitle.value, time: el.time.value,
       versions: parseInt(el.versions.value, 10) || 1,
       paper: el.paper.value, font: el.font.value, size: el.size.value,
-      pinyin: el.pinyin.checked, readPinyin: el.readPinyin.checked,
+      pinyin: el.pinyin.checked, readPinyin: el.readPinyin.value, pyChars: el.pyChars.value,
+      essayPinyin: el.essayPinyin.checked, essayPyOk: el.essayPyOk.checked,
       info: el.info.checked, answers: el.answers.checked,
       level: parseInt(el.level.value, 10) || 0, known: el.known.value,
       ai: { topic: el.aiTopic.value, length: el.aiLength.value, tf: el.aiTf.value, mc: el.aiMc.value, short: el.aiShort.value },
@@ -257,7 +258,10 @@
     if (saved.font) el.font.value = saved.font;
     if (saved.size) el.size.value = saved.size;
     el.pinyin.checked = !!saved.pinyin;
-    el.readPinyin.checked = !!saved.readPinyin;
+    el.readPinyin.value = saved.readPinyin === true ? 'all' : (['none', 'new', 'all'].indexOf(saved.readPinyin) >= 0 ? saved.readPinyin : 'none');
+    el.pyChars.value = saved.pyChars || '';
+    el.essayPinyin.checked = !!saved.essayPinyin;
+    el.essayPyOk.checked = !!saved.essayPyOk;
     el.info.checked = saved.info !== false;
     el.answers.checked = saved.answers !== false;
     if (saved.seed) seed = saved.seed;
@@ -534,6 +538,26 @@
     }).join('');
   }
 
+  // Reading passage: pinyin on every character, none, or only on characters the
+  // class has not learned (the step 3 check) plus the teacher's extra list.
+  function passageRuby(text, ctx) {
+    var mode = ctx.s.readPinyin;
+    if (mode === 'all') return rubyText(text, true);
+    if (mode !== 'new') return rubyText(text, false);
+    if (ctx.known === undefined) {
+      ctx.known = ctx.s.level > 0 && !charInfo ? null : knownChars(ctx.s, ctx.items);
+      ctx.extraPy = {};
+      (simplified(ctx.s.pyChars || '').match(CJK_ALL) || []).forEach(function (c) { ctx.extraPy[c] = true; });
+    }
+    if (!ctx.known) return rubyText(text, false);
+    var chars = Array.from(text);
+    var pys = sentencePinyin(text);
+    return rubyChars(chars, pys.map(function (py, i) {
+      var c = simplified(chars[i]);
+      return CJK.test(c) && (!ctx.known[c] || ctx.extraPy[c]) ? py : '';
+    }), true);
+  }
+
   function rubyText(text, show) { return rubyChars(Array.from(text), show ? sentencePinyin(text) : [], show); }
 
   function tzg(ch, kind) {
@@ -800,8 +824,8 @@
       var qs = parseQuestions(s.readQs);
       ctx.used(qs.length);
       var paras = s.readText.split(/\r?\n/).map(function (p) { return p.trim(); }).filter(Boolean);
-      var html = '<div class="ut-passage ut-item">' + (s.readTitle ? '<h4>' + rubyText(s.readTitle, s.readPinyin) + '</h4>' : '') +
-        paras.map(function (p) { return '<p>' + rubyText(p, s.readPinyin) + '</p>'; }).join('') + '</div>';
+      var html = '<div class="ut-passage ut-item">' + (s.readTitle ? '<h4>' + passageRuby(s.readTitle, ctx) + '</h4>' : '') +
+        paras.map(function (p) { return '<p>' + passageRuby(p, ctx) + '</p>'; }).join('') + '</div>';
       if (!qs.length) return html + ctx.note('还没有题目。Add questions in step 3.');
       return html + '<ol class="ut-list ut-reading-qs">' + qs.map(function (q) {
         if (q.kind === 'tf') {
@@ -821,8 +845,11 @@
     essay: function (ctx) {
       var s = ctx.s;
       var min = parseInt(s.essayMin, 10) || 0;
-      var html = '<div class="ut-essay-head">' + (s.essayTitle ? '<p class="ut-essay-title">题目：' + esc(s.essayTitle) + '</p>' : '') +
-        (s.essayPrompt ? '<p class="ut-instr-plain">' + esc(s.essayPrompt) + (min ? '不少于 ' + min + ' 个字。' : '') + '</p>' : (min ? '<p class="ut-instr-plain">不少于 ' + min + ' 个字。</p>' : '')) + '</div>';
+      var py = s.essayPinyin;
+      var instr = (s.essayPrompt || '') + (min ? '不少于 ' + min + ' 个字。' : '') + (s.essayPyOk ? '不会写的字可以写拼音。' : '');
+      var html = '<div class="ut-essay-head' + (py ? ' has-pinyin' : '') + '">' +
+        (s.essayTitle ? '<p class="ut-essay-title">' + rubyText('题目：' + s.essayTitle, py) + '</p>' : '') +
+        (instr ? '<p class="ut-instr-plain">' + rubyText(instr, py) + '</p>' : '') + '</div>';
       if (ctx.answers) {
         var p = ctx.points;
         var a = Math.round(p * 0.4), b = Math.round(p * 0.3), c = p - a - b;

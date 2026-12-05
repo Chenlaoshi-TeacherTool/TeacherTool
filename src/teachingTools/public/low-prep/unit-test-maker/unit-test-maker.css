@@ -387,3 +387,4 @@
 .ut-controls { grid-template-columns: minmax(0, 1fr); }
 .ut-grid2 > * { min-width: 0; }
 .ut-controls select { max-width: 100%; }
+.ut-essay-head.has-pinyin p { line-height: 2.3; }

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
   <link rel="stylesheet" href="/stylesheets/site-theme.css">
-  <link rel="stylesheet" href="/low-prep/unit-test-maker/unit-test-maker.css?v=2">
+  <link rel="stylesheet" href="/low-prep/unit-test-maker/unit-test-maker.css?v=3">
   <style id="ut-page-size">@page { size: A4; margin: 12mm; }</style>
 </head>
 <body class="ut-page">
@@ -114,6 +114,21 @@
               </div>
             </div>
             <p id="ut-read-check" class="ut-read-check" aria-live="polite"></p>
+            <div class="ut-grid2">
+              <div>
+                <label for="ut-read-pinyin" class="ut-label">短文拼音 Passage pinyin</label>
+                <select id="ut-read-pinyin">
+                  <option value="none">不加 None</option>
+                  <option value="new">只给生字加 New characters only</option>
+                  <option value="all">全部加 Every character</option>
+                </select>
+              </div>
+              <div>
+                <label for="ut-py-chars" class="ut-label">另外加拼音的字 Also add pinyin to</label>
+                <input type="text" id="ut-py-chars" placeholder="超市">
+              </div>
+            </div>
+            <p class="ut-hint">“只给生字加”会给上面标出来的字和这里填的字加拼音。“New characters only” covers the marked characters and any you type here.</p>
           </div>
           <label for="ut-read-qs" class="ut-label">题目 Questions <small>一行一题 · one per line</small></label>
           <p class="ut-hint">判断题：<code>判断：句子 = 对</code><br>选择题：<code>问题 | 选项 | 选项 | 选项 = A</code><br>问答题：<code>问题 = 参考答案</code>（“= 答案”可以不写）</p>
@@ -129,6 +144,10 @@
           <input type="text" id="ut-essay-title" placeholder="我最喜欢的食物">
           <label for="ut-essay-prompt" class="ut-label">要求 Instructions</label>
           <textarea id="ut-essay-prompt" rows="3" spellcheck="false"></textarea>
+          <div class="ut-checks">
+            <label class="ut-check"><input type="checkbox" id="ut-essay-pinyin"> <span>题目和要求加拼音 Pinyin on the topic and instructions</span></label>
+            <label class="ut-check"><input type="checkbox" id="ut-essay-py-ok"> <span>不会写的字可以写拼音 Students may write pinyin for characters they can’t write</span></label>
+          </div>
           <div class="ut-grid2">
             <div>
               <label for="ut-essay-min" class="ut-label">不少于几个字 Minimum characters</label>
@@ -206,7 +225,6 @@
 
           <div class="ut-checks">
             <label class="ut-check"><input type="checkbox" id="ut-pinyin"> <span>题目加拼音 Pinyin on questions</span></label>
-            <label class="ut-check"><input type="checkbox" id="ut-read-pinyin"> <span>阅读短文加拼音 Pinyin on the passage</span></label>
             <label class="ut-check"><input type="checkbox" id="ut-info" checked> <span>姓名 / 班级 / 得分栏 Name, class and score line</span></label>
             <label class="ut-check"><input type="checkbox" id="ut-answers" checked> <span>附答案和评分标准 Add answer key &amp; rubric</span></label>
           </div>
@@ -236,7 +254,7 @@
   <script src="/shared/zh-content.js?v=4"></script>
   <script src="/shared/emoji-core.js?v=learned-emoji-1"></script>
   <script src="/shared/wordlist-handoff.js?v=1"></script>
-  <script src="/low-prep/unit-test-maker/unit-test-maker.js?v=3" defer></script>
+  <script src="/low-prep/unit-test-maker/unit-test-maker.js?v=4" defer></script>
   <script src="/javascripts/account-coming-soon.js"></script>
   <script src="/javascripts/milk-tea-footer.js"></script>
 </body>
