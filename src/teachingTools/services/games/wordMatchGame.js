@@ -24,6 +24,8 @@ function sanitize(input) {
     custom: mode === 'word' && input.custom === true,
     limit: LIMITS.indexOf(limit) !== -1 ? limit : 6,
     speak: input.speak !== false,
+    scatter: input.scatter === true,
+    mixSides: mode !== 'word' && input.scatter === true && input.mixSides === true,
     words: words
   };
 }

@@ -47,6 +47,7 @@ body.word-match-page { margin: 0; }
   button { cursor: pointer; font-weight: 700; }
   textarea { width: 100%; padding: 12px; resize: vertical; line-height: 1.6; }
   .checkbox { margin-top: 12px; }
+  .sub-option { margin-left: 28px; font-weight: 600; }
   .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
   #share-status:empty { display: none; }
   .primary { background: var(--chalk); color: white; border-color: var(--chalk); }
@@ -57,7 +58,7 @@ body.word-match-page { margin: 0; }
   #prompt { text-align: center; margin: 8px 0 18px; }
   .split, .cards { display: grid; gap: clamp(8px, 1.5vw, 16px); }
   .split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mixed .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mixed .cards, .together .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .split .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cards h2 { grid-column: 1 / -1; text-align: center; font-size: 1rem; margin: 0; }
   /* .wm-card, not .card: the site-wide .card (tool tiles) adds a gradient bar
@@ -78,7 +79,7 @@ body.word-match-page { margin: 0; }
   @media (hover: hover) {
     .wm-card:hover:not([aria-pressed="true"]) { border-color: #194f4540; }
   }
-  .split .cards:nth-child(2) .wm-card { background: #fff0bf; }
+  .wm-alt { background: #fff0bf; }
   /* Selected: dark card, white text, gold ring, lifted. Reads on a projector
      and does not depend on hue alone. */
   #board .wm-card[aria-pressed="true"] {
@@ -102,6 +103,27 @@ body.word-match-page { margin: 0; }
   .wm-card:lang(zh), #play:has(#board.mixed) #answer { font-family: "KaiTi", "STKaiti", "Kaiti SC", "LXGW WenKai", serif; font-weight: 400; }
   .wm-card:lang(zh) { font-size: clamp(1.2rem, 3.6vw, 3rem); }
   .wm-card:lang(zh-Latn), .wm-card:lang(en) { font-family: inherit; font-weight: 700; font-size: clamp(1rem, 3vw, 2.5rem); }
+  /* Scattered: each .desk is a table top; match.js places and tilts the cards. */
+  #board.scattered .cards { display: block; }
+  #board.scattered .cards h2 { margin-bottom: 8px; }
+  .desk {
+    position: relative;
+    border-radius: 24px;
+    background: radial-gradient(circle at 30% 20%, #fbf3dd, #f1e5c6);
+    box-shadow: inset 0 0 0 1px var(--line), inset 0 6px 18px #8a6d3a14;
+  }
+  .desk .wm-card {
+    position: absolute;
+    min-height: 0;
+    padding: 2px 6px;
+    white-space: nowrap;
+    display: grid;
+    place-items: center;
+    transform: rotate(var(--tilt, 0deg));
+    box-shadow: inset 0 -4px #194f4516, 0 6px 12px #5c4a2a1f;
+  }
+  /* Picked up: straightened and lifted. */
+  #board .desk .wm-card[aria-pressed="true"] { z-index: 2; transform: scale(1.08); }
   .wm-card.cleared { opacity: 0; visibility: hidden; pointer-events: none; }
   /* Copies that fly to the middle of the board on a match (match.js). */
   .wm-fly {
@@ -145,13 +167,14 @@ body.word-match-page { margin: 0; }
   #confetti span:nth-child(3n + 3) { background: var(--sun); }
 
   @media (max-width: 540px) {
-    .split .cards { grid-template-columns: minmax(0, 1fr); }
+    .split:not(.scattered) .cards { grid-template-columns: minmax(0, 1fr); }
     .mixed .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .wm-card { transition: none; }
     #board .wm-card[aria-pressed="true"] { transform: none; }
+    #board .desk .wm-card[aria-pressed="true"] { transform: rotate(var(--tilt, 0deg)); }
     #board .wm-card.incorrect { animation: none; }
     #applause { animation: none; }
     #confetti { display: none; }
@@ -169,10 +192,12 @@ body.word-match-page { margin: 0; }
   to { opacity: 0; transform: translate(var(--drift), 85vh) rotate(320deg); }
 }
 
+/* Keeps a scattered card's tilt while it shakes. */
 @keyframes wm-wrong {
-  15% { transform: translateX(-8px) rotate(-2deg); }
-  35% { transform: translateX(8px) rotate(2deg); }
-  55% { transform: translateX(-6px) rotate(-1deg); }
-  75% { transform: translateX(4px); }
-  100% { transform: none; }
+  0% { transform: rotate(var(--tilt, 0deg)); }
+  15% { transform: translateX(-8px) rotate(calc(var(--tilt, 0deg) - 2deg)); }
+  35% { transform: translateX(8px) rotate(calc(var(--tilt, 0deg) + 2deg)); }
+  55% { transform: translateX(-6px) rotate(calc(var(--tilt, 0deg) - 1deg)); }
+  75% { transform: translateX(4px) rotate(var(--tilt, 0deg)); }
+  100% { transform: rotate(var(--tilt, 0deg)); }
 }

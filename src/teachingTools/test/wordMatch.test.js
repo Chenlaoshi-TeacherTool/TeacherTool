@@ -16,14 +16,17 @@ test('Word Match is registered for student links and templates', () => {
 
 test('the word match settings keep known fields and clean the rest', () => {
   const data = adapter.sanitize({
-    title: '学校', mode: 'py', custom: true, limit: 99, speak: false,
+    title: '学校', mode: 'py', custom: true, limit: 99, speak: false, scatter: true, mixSides: true,
     words: '学校 | xué xiào | school\r\n老师 | lǎo shī | teacher', junk: '<script>'
   });
   assert.deepEqual(data, {
-    title: '学校', mode: 'py', custom: false, limit: 6, speak: false,
+    title: '学校', mode: 'py', custom: false, limit: 6, speak: false, scatter: true, mixSides: true,
     words: '学校 | xué xiào | school\n老师 | lǎo shī | teacher'
   });
   assert.equal(adapter.sanitize({ mode: 'odd', custom: true, limit: '8', words: '一只 | 小猫' }).custom, true);
+  // Build-a-word has no sides to mix; mixing needs scatter on.
+  assert.equal(adapter.sanitize({ mode: 'word', scatter: true, mixSides: true, words: '学校' }).mixSides, false);
+  assert.equal(adapter.sanitize({ mode: 'en', mixSides: true, words: '学校 | | school' }).mixSides, false);
 });
 
 test('an empty word list cannot be shared', () => {
