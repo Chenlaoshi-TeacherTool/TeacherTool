@@ -79,7 +79,8 @@
     ['words', 'chars', 'sentences', 'dict-status', 'types', 'total', 'read-title', 'read-text', 'read-qs',
       'essay-title', 'essay-prompt', 'essay-min', 'essay-grid', 'facts', 'facts-reset', 'title', 'subtitle',
       'time', 'versions', 'paper', 'font', 'size', 'pinyin', 'read-pinyin', 'info', 'answers',
-      'shuffle', 'print', 'status', 'output', 'page-size'].forEach(function (id) {
+      'shuffle', 'print', 'status', 'output', 'page-size', 'level', 'known', 'read-check',
+      'ai-topic', 'ai-length', 'ai-tf', 'ai-mc', 'ai-short', 'ai-go', 'ai-status'].forEach(function (id) {
       el[id.replace(/-(\w)/g, function (m, c) { return c.toUpperCase(); })] = document.getElementById('ut-' + id);
     });
 
@@ -100,6 +101,7 @@
       factsKey = '';
       render();
     });
+    el.aiGo.addEventListener('click', writeReading);
     el.facts.addEventListener('input', onFactEdit);
     el.facts.addEventListener('change', onFactEdit);
 
@@ -222,6 +224,8 @@
       paper: el.paper.value, font: el.font.value, size: el.size.value,
       pinyin: el.pinyin.checked, readPinyin: el.readPinyin.checked,
       info: el.info.checked, answers: el.answers.checked,
+      level: parseInt(el.level.value, 10) || 0, known: el.known.value,
+      ai: { topic: el.aiTopic.value, length: el.aiLength.value, tf: el.aiTf.value, mc: el.aiMc.value, short: el.aiShort.value },
       types: types, seed: seed
     };
   }
@@ -257,6 +261,13 @@
     el.info.checked = saved.info !== false;
     el.answers.checked = saved.answers !== false;
     if (saved.seed) seed = saved.seed;
+    if (saved.level !== undefined) el.level.value = String(saved.level);
+    el.known.value = saved.known || '';
+    if (saved.ai) {
+      el.aiTopic.value = saved.ai.topic || '';
+      if (saved.ai.length) el.aiLength.value = saved.ai.length;
+      ['tf', 'mc', 'short'].forEach(function (k) { if (saved.ai[k] !== undefined && saved.ai[k] !== '') el['ai' + k.charAt(0).toUpperCase() + k.slice(1)].value = saved.ai[k]; });
+    }
     if (saved.types) {
       TYPES.forEach(function (type) {
         var t = saved.types[type.key];
@@ -855,6 +866,108 @@
     return total;
   }
 
+  // ---- Known characters and AI reading ------------------------------------------------
+
+  // Characters the class knows: the unit's words and test characters, the
+  // teacher's extra list, and every character up to the chosen HSK level.
+  function knownChars(s, items) {
+    var set = {};
+    var add = function (text) { (simplified(text || '').match(CJK_ALL) || []).forEach(function (c) { set[c] = true; }); };
+    items.forEach(function (it) { add(it.hz); });
+    add(s.chars);
+    add(s.known);
+    if (charInfo && s.level > 0) {
+      Object.keys(charInfo).forEach(function (c) {
+        var level = parseInt(charInfo[c].split('|')[4], 10);
+        if (level && level <= s.level) set[c] = true;
+      });
+    }
+    return set;
+  }
+
+  function checkReading(s, items) {
+    var box = el.readCheck;
+    box.className = 'ut-read-check';
+    var text = simplified(s.readText || '');
+    if (!(text.match(CJK_ALL) || []).length) { box.textContent = ''; return; }
+    if (s.level > 0 && !charInfo) { box.textContent = '正在载入汉字数据… Loading character data…'; return; }
+    var known = knownChars(s, items);
+    var counts = {};
+    (text.match(CJK_ALL) || []).forEach(function (c) { if (!known[c]) counts[c] = (counts[c] || 0) + 1; });
+    var unknown = Object.keys(counts);
+    if (!unknown.length) {
+      box.classList.add('is-ok');
+      box.textContent = '✓ 短文里的字都学过。Every character in the passage is one the class knows.';
+      return;
+    }
+    box.classList.add('is-warn');
+    box.innerHTML = '这些字可能没学过（' + unknown.length + ' 个），可以换掉或加拼音：These may be new to the class: ' +
+      unknown.map(function (c) { return '<mark>' + esc(c) + '</mark>'; }).join('');
+  }
+
+  function aiQuestionLines(questions) {
+    return questions.map(function (q) {
+      if (q.type === 'tf') return '判断：' + q.q + ' = ' + (q.answer ? '对' : '错');
+      if (q.type === 'mc') return q.q + ' | ' + q.options.join(' | ') + ' = ' + LETTERS.charAt(q.answer);
+      return q.q + (q.answer ? ' = ' + q.answer : '');
+    }).join('\n');
+  }
+
+  function writeReading() {
+    var s = readSettings();
+    var items = parseWords(s.words);
+    var status = el.aiStatus;
+    status.className = 'ut-hint';
+    if (!items.length) { status.textContent = '请先输入生词。Add the unit’s words first.'; status.classList.add('is-error'); return; }
+    if (el.readText.value.trim() && !window.confirm('用 AI 写的短文和题目替换现在的内容吗？Replace the current passage and questions?')) return;
+    var known = (s.level > 0 || s.known.trim()) ? Object.keys(knownChars(s, items)).join('') : '';
+    el.aiGo.disabled = true;
+    status.textContent = '正在写… 大约 10–30 秒。Writing… about 10–30 seconds.';
+    fetch('/api/unit-test/reading', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-Unit-Test-Request': 'reading' },
+      body: JSON.stringify({
+        words: items.map(function (it) { return simplified(it.hz); }),
+        topic: s.ai.topic.trim() || s.essayTitle.trim(),
+        grade: s.subtitle.trim(),
+        length: parseInt(s.ai.length, 10) || 150,
+        known: known,
+        tf: parseInt(s.ai.tf, 10) || 0, mc: parseInt(s.ai.mc, 10) || 0, short: parseInt(s.ai.short, 10) || 0
+      })
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (body) { return { ok: res.ok, status: res.status, body: body }; });
+    }).then(function (r) {
+      if (!r.ok) {
+        status.classList.add('is-error');
+        status.textContent = r.body.error || ('出错了 Something went wrong (' + r.status + ').');
+        if (r.status === 403 && r.body.membership) {
+          status.appendChild(document.createTextNode(' '));
+          var link = document.createElement('a');
+          link.href = r.body.membership;
+          link.className = 'ut-ai-status-link';
+          link.textContent = '了解会员 Membership →';
+          status.appendChild(link);
+        }
+        return;
+      }
+      var data = r.body;
+      el.readTitle.value = data.title || '';
+      el.readText.value = data.passage || '';
+      el.readQs.value = aiQuestionLines(data.questions || []);
+      var reading = typeInputs.reading;
+      if (reading && !reading.box.checked) reading.box.checked = true;
+      status.classList.add('is-ready');
+      status.textContent = '写好了，请检查一遍再打印。Done — please read it through before printing.' +
+        (typeof data.left === 'number' ? '（今天还能写 ' + data.left + ' 篇 · ' + data.left + ' left today）' : '') +
+        (data.missingWords && data.missingWords.length ? ' 没用上的生词 Words not used: ' + data.missingWords.join('、') : '');
+      render();
+    }).catch(function () {
+      status.classList.add('is-error');
+      status.textContent = '连不上服务器，请稍后再试。Could not reach the server; please try again.';
+    }).then(function () { el.aiGo.disabled = false; });
+  }
+
   function render() {
     var s = readSettings();
     save(s);
@@ -866,6 +979,7 @@
     var items = parseWords(s.words);
     var chars = testChars(s, items);
     renderFacts(chars);
+    checkReading(s, items);
 
     var rawSentences = s.sentences.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
     var sentences = rawSentences.map(function (l) { return parseBlanks(l).text; }).filter(Boolean);

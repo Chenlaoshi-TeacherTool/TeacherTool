@@ -7,6 +7,7 @@ var authUser = require('../services/authUser');
 var wordTranslator = require('../services/wordTranslator');
 var router = express.Router();
 router.use('/teacher-library', require('./teacherLibrary'));
+router.use(require('./unitTestReading'));
 
 // Tutorial videos per tool page, read by milk-tea-footer.js on every page.
 router.get('/tool-videos', async function (req, res) {

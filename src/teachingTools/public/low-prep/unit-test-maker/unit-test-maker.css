@@ -367,3 +367,23 @@
 .ut-unit { font-family: var(--hz-font); font-size: calc(var(--hz) * .8); }
 .ut-section-head { break-inside: avoid; page-break-inside: avoid; }
 .ut-essay-head, .ut-section-head + .ut-instr { break-after: avoid; page-break-after: avoid; }
+
+/* AI reading (members) and the known-character check */
+.ut-ai { margin: 4px 0 10px; border: 1px solid var(--ut-green-light); border-radius: 10px; padding: 8px 12px; background: #f7fbf8; }
+.ut-ai summary { cursor: pointer; font-weight: 700; color: var(--ut-green); }
+.ut-ai summary small { font-weight: 400; color: var(--ut-muted); }
+.ut-ai[open] summary { margin-bottom: 6px; }
+.ut-ai .ut-grid2 { grid-template-columns: 1fr; }
+.ut-ai-counts { display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+.ut-ai-counts label { display: flex; align-items: center; gap: 4px; }
+.ut-ai-counts .ut-count { width: 52px; }
+.ut-ai-status-link { color: var(--ut-green); font-weight: 700; }
+.ut-known { margin: 2px 0 6px; }
+.ut-read-check { margin: 6px 0 0; font-size: 13px; line-height: 1.7; color: var(--ut-muted); }
+.ut-read-check.is-ok { color: var(--ut-green); }
+.ut-read-check.is-warn { color: #9a5b00; }
+.ut-read-check mark { background: #ffe3b3; color: inherit; border-radius: 3px; padding: 0 3px; margin: 0 1px; font-size: 15px; }
+/* Long option text in a select must not widen the settings column. */
+.ut-controls { grid-template-columns: minmax(0, 1fr); }
+.ut-grid2 > * { min-width: 0; }
+.ut-controls select { max-width: 100%; }
