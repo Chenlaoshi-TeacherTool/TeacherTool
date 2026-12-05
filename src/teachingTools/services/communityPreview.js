@@ -19,7 +19,7 @@ var MAX_LARGE = { grid: 25, cards: 12, sheet: 8, tiles: 12 };
 var STYLE = {
   wordlist: 'cards',
   'bingo-generator': 'grid', 'word-sudoku': 'grid', 'board-games': 'board', 'escape-the-path': 'cards',
-  'flash-card-generator': 'cards', 'tarsia-puzzle': 'cards', 'vocabulary-gacha': 'cards', 'measure-words': 'cards', 'spin-wheel': 'cards',
+  'flash-card-generator': 'cards', 'tarsia-puzzle': 'cards', 'vocabulary-gacha': 'cards', 'measure-words': 'cards', 'spin-wheel': 'cards', 'word-match': 'cards',
   'stroke-order-worksheet': 'tiles', 'character-unscrambler': 'tiles', 'hanzi-word-choice': 'tiles'
 };
 
@@ -120,6 +120,7 @@ function rawItems(post, payload, style, limit) {
   var items;
   if (post.kind === 'wordlist') items = Array.isArray(payload) ? payload : [];
   else if (type === 'board-games') items = Array.isArray(payload.words) ? payload.words : [];
+  else if (type === 'word-match') items = fromText(payload.words, style);
   else if (form.TYPES.includes(type) && payload.fields) items = fromText(payload.fields[payload.main], style);
   else items = fromGame(payload, limit);
   return items.filter(function (item) { return item && typeof item.zh === 'string' && item.zh.trim(); }).slice(0, limit);

@@ -2,23 +2,29 @@
 <html lang="<%= lang %>">
 <head>
   <% function copy(zh, en) { return lang === 'zh' ? zh : en; } %>
+  <% const studentView = typeof gameDataJson === 'string'; %>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>词卡配对 · Word Match - Chen Laoshi's Teaching Toolkit</title>
-  <%- include('../partials/seo', { pageDescription: 'Build Chinese words or match them with pinyin and English. 点击两张卡来组词，或把汉字和拼音、英文配成一对。' }) %>
+  <%- include('../partials/seo', { pageDescription: 'Build Chinese words or match them with pinyin and English. 点击两张卡来组词，或把汉字和拼音、英文配成一对。', noindex: studentView }) %>
   <link rel="stylesheet" href="/stylesheets/site-theme.css">
   <link rel="stylesheet" href="/teaching-tools/word-match/match.css">
+  <% if (!studentView) { %>
+  <link rel="stylesheet" href="/shared/game-sharing.css?v=template1">
+  <script defer src="/shared/game-sharing.js?v=zh1"></script>
+  <script defer src="/shared/game-template.js?v=4"></script>
   <script defer src="/shared/zh-script.js?v=4"></script>
   <script defer src="/shared/zh-content.js?v=4"></script>
-  <script defer src="/teaching-tools/word-match/match.js?v=3"></script>
+  <% } %>
+  <script defer src="/teaching-tools/word-match/match.js?v=4"></script>
 </head>
-<body class="word-match-page">
+<body class="word-match-page<%= studentView ? ' student-view' : '' %>">
   <main id="word-match">
     <nav>
-      <a href="/teaching-tools"><%= copy('← 教学工具', '← Teaching Tools') %></a>
+      <% if (studentView) { %><span></span><% } else { %><a href="/teaching-tools"><%= copy('← 教学工具', '← Teaching Tools') %></a><% } %>
       <button id="fullscreen" type="button" aria-pressed="false"><%= copy('全屏', 'Fullscreen') %></button>
     </nav>
-    <section id="setup">
+    <section id="setup"<%= studentView ? ' hidden' : '' %>>
       <header>
         <h1><%= copy('词卡配对', 'Word Match') %></h1>
         <p><%= copy('点两张卡，配成一对，全班一起读。', 'Pick two cards, make a match, and read it together.') %></p>
@@ -46,17 +52,26 @@
 铅笔 | qiān bǐ | pencil
 书包 | shū bāo | backpack
 教室 | jiào shì | classroom</textarea>
+        <label class="checkbox">
+          <input id="speak" type="checkbox" checked> <%= copy('配对成功后读出这个词', 'Read the word aloud after a match') %>
+        </label>
         <label id="custom-label" class="checkbox">
           <input id="custom" type="checkbox"> <%= copy('手动指定组词或搭配', 'Enter word parts or phrases manually') %>
         </label>
         <div id="zh-script-slot" class="zh-script-slot"></div>
         <p id="preview" role="status"></p>
-        <button class="primary" type="submit"><%= copy('开始配对 →', 'Start matching →') %></button>
+        <div class="actions">
+          <button class="primary" type="submit"><%= copy('开始配对 →', 'Start matching →') %></button>
+          <button id="save-template" type="button"><%= copy('保存与分享模板', 'Save & share template') %></button>
+          <button id="share" type="button"><%= copy('生成学生链接', 'Create student link') %></button>
+          <button id="manage-links" type="button"><%= copy('管理学生链接', 'Manage student links') %></button>
+        </div>
+        <p id="share-status" role="status"></p>
       </form>
     </section>
     <section id="play" hidden>
       <div class="toolbar">
-        <button id="settings-back" type="button"><%= copy('返回设置', 'Back to settings') %></button>
+        <button id="settings-back" type="button"<%= studentView ? ' hidden' : '' %>><%= copy('返回设置', 'Back to settings') %></button>
         <p id="progress"></p>
       </div>
       <h1 id="prompt" tabindex="-1"></h1>
@@ -69,7 +84,11 @@
       <div id="confetti" aria-hidden="true" hidden></div>
     </section>
   </main>
+  <% if (studentView) { %>
+  <script id="shared-game" type="application/json"><%- gameDataJson %></script>
+  <% } else { %>
   <script src="/javascripts/account-coming-soon.js"></script>
   <script src="/javascripts/milk-tea-footer.js"></script>
+  <% } %>
 </body>
 </html>

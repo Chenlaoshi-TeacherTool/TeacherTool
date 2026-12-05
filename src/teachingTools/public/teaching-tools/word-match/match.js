@@ -17,7 +17,12 @@
   let roundPairs = [];
   let remaining = [];
   let selected;
-  let feedbackTimer;
+  let busy = false;
+  let round = 0; // bumped when a round starts or ends, so a running animation can tell it is stale
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const sharedNode = element('shared-game');
+  const shared = sharedNode ? JSON.parse(sharedNode.textContent) : null;
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   // 简 / 繁 for the cards. Whole words are converted before they are split, so
   // 头发 gives 頭 + 髮 (发 alone would be 發).
   const zhContent = window.ChenZhContent ? window.ChenZhContent.create({
@@ -95,8 +100,79 @@
     element('progress').textContent = copy(`已配 ${count} / ${roundPairs.length} 对`, `${count} / ${roundPairs.length} matched`);
   }
 
-  function choose(card) {
-    if (feedbackTimer) return;
+  // The Chinese side of a pair, read aloud when the pair is matched.
+  function spoken(pair) {
+    return mode.value === 'word' ? pair[0] + pair[1] : pair[0];
+  }
+
+  function speak(text) {
+    if (!element('speak').checked || !('speechSynthesis' in window) || !/\p{Script=Han}/u.test(text)) return;
+    speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voices = speechSynthesis.getVoices();
+    const voice = voices.find(v => /^zh[-_](CN|Hans)/i.test(v.lang)) || voices.find(v => /^(zh|cmn)/i.test(v.lang));
+    utterance.lang = voice ? voice.lang : 'zh-CN';
+    if (voice) utterance.voice = voice;
+    utterance.rate = 0.85;
+    speechSynthesis.speak(utterance);
+  }
+  if ('speechSynthesis' in window) speechSynthesis.getVoices(); // Chrome loads the list on first ask
+
+  // Copies of the two cards fly to the middle of the board, side by side in word
+  // order, hold for a moment while the word is read, then shrink away.
+  async function flyAway(cards, onLand) {
+    const token = round;
+    if (reduceMotion.matches || !Element.prototype.animate) {
+      onLand();
+      await wait(700);
+      return token === round;
+    }
+    const area = board.getBoundingClientRect();
+    const rects = cards.map(card => card.getBoundingClientRect());
+    const scale = 1.15;
+    const gap = 12;
+    const total = (rects[0].width + rects[1].width) * scale + gap;
+    const middleY = Math.min(Math.max(area.top + area.height / 2, 90), window.innerHeight - 90);
+    let x = area.left + area.width / 2 - total / 2;
+    const flights = cards.map((card, i) => {
+      const r = rects[i];
+      const copy = document.createElement('div');
+      copy.className = 'wm-card wm-fly';
+      copy.setAttribute('aria-hidden', 'true');
+      copy.lang = card.lang;
+      copy.textContent = card.textContent;
+      Object.assign(copy.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+      element('play').append(copy);
+      const tx = x + r.width * scale / 2 - (r.left + r.width / 2);
+      const ty = middleY - (r.top + r.height / 2);
+      x += r.width * scale + gap;
+      card.classList.add('cleared');
+      return { copy, at: `translate(${tx}px, ${ty}px)` };
+    });
+    try {
+      await Promise.all(flights.map(({ copy, at }) => copy.animate([
+        { transform: 'none' },
+        { transform: `${at} scale(${scale * 1.1})`, offset: 0.7 },
+        { transform: `${at} scale(${scale})` }
+      ], { duration: 450, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)', fill: 'forwards' }).finished));
+      if (token !== round) return false;
+      onLand();
+      await wait(380);
+      if (token !== round) return false;
+      await Promise.all(flights.map(({ copy, at }) => copy.animate([
+        { transform: `${at} scale(${scale})`, opacity: 1 },
+        { transform: `${at} scale(${scale * 0.5})`, opacity: 0 }
+      ], { duration: 250, easing: 'ease-in', fill: 'forwards' }).finished));
+      return token === round;
+    } catch {
+      return false;
+    } finally {
+      flights.forEach(({ copy }) => copy.remove());
+    }
+  }
+
+  async function choose(card) {
+    if (busy) return;
     if (!selected || selected === card) {
       selected = selected === card ? null : card;
       card.setAttribute('aria-pressed', String(Boolean(selected)));
@@ -113,46 +189,59 @@
         (mixed && b === left.dataset.text && a === right.dataset.text)));
     const matched = index >= 0;
     const [pair] = matched ? remaining.splice(index, 1) : [];
-    const state = matched ? 'correct' : 'incorrect';
-    first.classList.add(state);
-    card.classList.add(state);
-    answer.textContent = matched ? pair[2] : copy('再试一次', 'Try again');
-    if (matched) updateProgress();
+    const token = round;
+    const moveFocus = [first, card].includes(document.activeElement);
+    selected = null;
+    busy = true;
+    for (const button of [first, card]) button.setAttribute('aria-pressed', 'false');
 
-    feedbackTimer = setTimeout(() => {
-      feedbackTimer = null;
-      const moveFocus = matched && [first, card].includes(document.activeElement);
-      for (const button of [first, card]) {
-        button.classList.remove(state);
-        button.setAttribute('aria-pressed', 'false');
-        if (matched) {
-          button.classList.add('cleared');
-          button.disabled = true;
-        }
+    if (!matched) {
+      for (const button of [first, card]) button.classList.add('incorrect');
+      answer.textContent = copy('再试一次', 'Try again');
+      await wait(450);
+      for (const button of [first, card]) button.classList.remove('incorrect');
+      if (token === round) busy = false;
+      return;
+    }
+
+    answer.textContent = pair[2];
+    updateProgress();
+    for (const button of [first, card]) button.classList.add('correct');
+    await wait(150);
+    if (token !== round) return;
+    // Word order: the card showing the pair's first part goes on the left.
+    const ordered = left.dataset.text === pair[0] ? [left, right] : [right, left];
+    const finished = await flyAway(ordered, () => speak(spoken(pair)));
+    for (const button of [first, card]) {
+      button.classList.remove('correct');
+      button.classList.add('cleared');
+      button.disabled = true;
+    }
+    if (!finished) return;
+    busy = false;
+    if (!remaining.length) {
+      answer.textContent = copy('全部配对完成！', 'All pairs matched!');
+      board.hidden = true;
+      element('prompt').hidden = true;
+      applause.hidden = false;
+      confetti.hidden = false;
+      for (let i = 0; i < 24; i++) {
+        const piece = document.createElement('span');
+        piece.style.setProperty('--left', (i + 0.5) * 100 / 24 + '%');
+        piece.style.setProperty('--delay', (i % 5) * 80 + 'ms');
+        piece.style.setProperty('--drift', (i % 2 ? 1 : -1) * (24 + i % 4 * 12) + 'px');
+        confetti.append(piece);
       }
-      selected = null;
-      if (!remaining.length) {
-        answer.textContent = copy('全部配对完成！', 'All pairs matched!');
-        board.hidden = true;
-        element('prompt').hidden = true;
-        applause.hidden = false;
-        confetti.hidden = false;
-        for (let i = 0; i < 24; i++) {
-          const piece = document.createElement('span');
-          piece.style.setProperty('--left', (i + 0.5) * 100 / 24 + '%');
-          piece.style.setProperty('--delay', (i % 5) * 80 + 'ms');
-          piece.style.setProperty('--drift', (i % 2 ? 1 : -1) * (24 + i % 4 * 12) + 'px');
-          confetti.append(piece);
-        }
-        again.hidden = false;
-        again.focus();
-      } else if (moveFocus) {
-        board.querySelector('button:not(.cleared)').focus();
-      }
-    }, matched ? 950 : 350);
+      again.hidden = false;
+      again.focus();
+    } else if (moveFocus) {
+      board.querySelector('button:not(.cleared)').focus();
+    }
   }
 
   function startRound() {
+    round++;
+    busy = false;
     selected = null;
     remaining = [...roundPairs];
     answer.textContent = '';
@@ -180,7 +269,7 @@
       for (const { label, side } of cards) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'card';
+        button.className = 'wm-card';
         button.dataset.side = side;
         button.lang = mixed || side === 'left' ? 'zh' : mode.value === 'py' ? 'zh-Latn' : 'en';
         button.setAttribute('aria-pressed', 'false');
@@ -215,8 +304,9 @@
   });
   again.addEventListener('click', startRound);
   element('settings-back').addEventListener('click', () => {
-    clearTimeout(feedbackTimer);
-    feedbackTimer = null;
+    round++;
+    busy = false;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
     element('play').hidden = true;
     element('setup').hidden = false;
     mode.focus();
@@ -236,5 +326,74 @@
     fullscreen.setAttribute('aria-pressed', String(active));
     fullscreen.textContent = active ? copy('退出全屏', 'Exit fullscreen') : copy('全屏', 'Fullscreen');
   });
-  updatePreview();
+
+  // ===== Saving, sharing and student links =====
+  function settingsData() {
+    return {
+      title: copy('词卡配对', 'Word Match'),
+      mode: mode.value,
+      custom: mode.value === 'word' && custom.checked,
+      limit: Number(element('limit').value),
+      speak: element('speak').checked,
+      words: words.value
+    };
+  }
+
+  function applySettings(data) {
+    mode.value = data.mode;
+    element('limit').value = String(data.limit);
+    element('speak').checked = data.speak !== false;
+    custom.checked = Boolean(data.custom);
+    // Put the text straight into the box that matches the mode, so updatePreview does not swap it.
+    editingCustom = mode.value === 'word' && custom.checked;
+    if (editingCustom) customPairs = data.words;
+    else vocabulary = data.words;
+    words.value = data.words;
+    return updatePreview();
+  }
+
+  function checkShareable() {
+    if (preparePairs().pairs.length) return true;
+    element('share-status').textContent = copy('请先输入至少一对有效卡片。', 'Enter at least one valid pair first.');
+    words.focus();
+    return false;
+  }
+
+  if (shared) {
+    roundPairs = applySettings(shared.data);
+    if (roundPairs.length) startRound();
+  } else {
+    updatePreview();
+    element('share').addEventListener('click', () => {
+      if (!checkShareable()) return;
+      if (!window.TeacherGameShare) {
+        element('share-status').textContent = copy('分享功能暂时无法使用，请刷新页面。', 'Sharing is not available right now. Please refresh the page.');
+        return;
+      }
+      window.TeacherGameShare.openPublisher({
+        gameType: 'word-match',
+        title: copy('词卡配对', 'Word Match'),
+        // Students see the characters the teacher picked (简 / 繁).
+        getData: () => ({ ...settingsData(), words: T(words.value), zhScript: zhContent ? zhContent.value : undefined }),
+        onPublished: () => { element('share-status').textContent = copy('学生链接和二维码已生成。', 'Student link and QR code are ready.'); }
+      });
+    });
+    element('manage-links').addEventListener('click', () => window.TeacherGameShare?.openManager());
+    document.addEventListener('DOMContentLoaded', () => {
+      const button = element('save-template');
+      if (!window.TeacherGameTemplate) {
+        button.disabled = true;
+        return;
+      }
+      window.TeacherGameTemplate.bind({
+        button,
+        gameType: 'word-match',
+        getData() {
+          if (!preparePairs().pairs.length) throw new Error(copy('请先输入至少一对有效卡片。', 'Enter at least one valid pair first.'));
+          return settingsData();
+        },
+        restore(data) { applySettings(data); }
+      });
+    });
+  }
 })();

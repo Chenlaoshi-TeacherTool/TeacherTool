@@ -38,6 +38,7 @@ var GAME_TYPES = {
   'spin-wheel': { zh: '转盘手工', en: 'Spin Wheel Craft', icon: '🎡', tool: '/teaching-tools/spin-wheel', templateEditor: true, templateOnly: true },
   'board-games': { zh: '棋盘游戏', en: 'Board Game Maker', icon: '♟️', tool: '/teaching-tools/board-games', templateEditor: true, templateOnly: true },
   'escape-the-path': { zh: '学生设计桌游 · Escape the Path', en: 'Student game · Escape the Path', icon: '🎲', tool: '/teaching-tools/student-board-games', templateEditor: true, templateOnly: true },
+  'word-match': { zh: '词卡配对', en: 'Word Match', icon: '🧩', tool: '/teaching-tools/word-match', templateEditor: true },
   'sentence-ladder': { zh: '扩句阶梯', en: 'Sentence Ladder', icon: '🪜', tool: '/teaching-tools/sentence-ladder', templateEditor: true },
   // Printable generators: form settings saved by public/shared/form-template.js.
   'bingo-generator': { zh: 'Bingo 卡', en: 'Bingo Cards', icon: '🎯', tool: '/teaching-tools/bingo-generator', templateEditor: true, templateOnly: true, printable: true },

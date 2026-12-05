@@ -16,6 +16,7 @@
     'measure-words': { icon: '🍎', label: 'Measure Word Challenge', tool: '/teaching-tools/measure-words' },
     'pixel-art': { icon: '👾', label: chinese ? '像素画猜猜看' : 'Pixel Art Guessing', tool: '/teaching-tools/pixel-art' },
     'sentence-ladder': { icon: '🪜', label: chinese ? '扩句阶梯' : 'Sentence Ladder', tool: '/teaching-tools/sentence-ladder' },
+    'word-match': { icon: '🧩', label: chinese ? '词卡配对' : 'Word Match', tool: '/teaching-tools/word-match' },
     'vocabulary-gacha': { icon: '🎲', label: chinese ? '词汇扭蛋机' : 'Vocabulary Gacha', tool: '/teaching-tools/vocabulary-gacha' },
     'chinese-typing': { icon: '⌨️', label: chinese ? '中文打字 · 练习版' : 'Chinese Typing · Practice', tool: '/teaching-tools/chinese-typing' },
     'chinese-typing-exam': { icon: '⌨️', label: chinese ? '中文打字 · 考试版' : 'Chinese Typing · Test', tool: '/teaching-tools/chinese-typing' },
