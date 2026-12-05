@@ -34,7 +34,7 @@
     { key: 'strokes', zh: '数笔画', en: 'Stroke count', count: 8, max: 16, points: 8,
       instr: '数一数，每个字有几画？Write how many strokes each character has.' },
     { key: 'structure', zh: '分辨结构', en: 'Character structure', count: 8, max: 16, points: 8,
-      instr: '写出每个字的结构。Write the structure of each character.' },
+      instr: '选一选，把字母写在括号里。Write the letter of each character’s structure.' },
     { key: 'compose', zh: '单字组词', en: 'Make words', count: 6, max: 12, points: 12,
       instr: '用每个字组两个词。Make two words with each character.' },
     { key: 'makeSentence', zh: '造句', en: 'Make a sentence', count: 3, max: 6, points: 9,
@@ -80,7 +80,7 @@
       'essay-title', 'essay-prompt', 'essay-min', 'essay-grid', 'facts', 'facts-reset', 'title', 'subtitle',
       'time', 'versions', 'paper', 'font', 'size', 'pinyin', 'read-pinyin', 'info', 'answers',
       'shuffle', 'print', 'status', 'output', 'page-size', 'level', 'known', 'read-check',
-      'py-chars', 'essay-pinyin', 'essay-py-ok', 'ai-topic', 'ai-length', 'ai-tf', 'ai-mc', 'ai-short', 'ai-go', 'ai-status'].forEach(function (id) {
+      'class-no', 'py-chars', 'essay-pinyin', 'essay-py-ok', 'ai-topic', 'ai-length', 'ai-tf', 'ai-mc', 'ai-short', 'ai-go', 'ai-status'].forEach(function (id) {
       el[id.replace(/-(\w)/g, function (m, c) { return c.toUpperCase(); })] = document.getElementById('ut-' + id);
     });
 
@@ -224,7 +224,7 @@
       paper: el.paper.value, font: el.font.value, size: el.size.value,
       pinyin: el.pinyin.checked, readPinyin: el.readPinyin.value, pyChars: el.pyChars.value,
       essayPinyin: el.essayPinyin.checked, essayPyOk: el.essayPyOk.checked,
-      info: el.info.checked, answers: el.answers.checked,
+      info: el.info.checked, classNo: el.classNo.checked, answers: el.answers.checked,
       level: parseInt(el.level.value, 10) || 0, known: el.known.value,
       ai: { topic: el.aiTopic.value, length: el.aiLength.value, tf: el.aiTf.value, mc: el.aiMc.value, short: el.aiShort.value },
       types: types, seed: seed
@@ -263,6 +263,7 @@
     el.essayPinyin.checked = !!saved.essayPinyin;
     el.essayPyOk.checked = !!saved.essayPyOk;
     el.info.checked = saved.info !== false;
+    el.classNo.checked = !!saved.classNo;
     el.answers.checked = saved.answers !== false;
     if (saved.seed) seed = saved.seed;
     if (saved.level !== undefined) el.level.value = String(saved.level);
@@ -539,7 +540,7 @@
   }
 
   // Reading passage: pinyin on every character, none, or only on characters the
-  // class has not learned (the step 3 check) plus the teacher's extra list.
+  // class has not learned (the step 4 check) plus the teacher's extra list.
   function passageRuby(text, ctx) {
     var mode = ctx.s.readPinyin;
     if (mode === 'all') return rubyText(text, true);
@@ -693,7 +694,7 @@
         }
         rows.push({ chars: chars, pys: pys, blanks: blanks });
       });
-      if (!rows.length) return ctx.note('选词填空需要包含生词的例句（第 1 步）。Add sentences that use your words in step 1.');
+      if (!rows.length) return ctx.note('选词填空需要包含生词的例句（第 2 步）。Add sentences that use your words in step 2.');
       rows = pick(rows, ctx.count, ctx.rng);
       var blanksTotal = 0;
       var seen = {};
@@ -768,10 +769,13 @@
       var shown = ['D', 'L', 'T', 'B', 'Q'];
       qs.forEach(function (c) { var k = facts(c).structure; if (shown.indexOf(k) === -1) shown.push(k); });
       shown.sort(function (a, b) { return STRUCT_ORDER.indexOf(a) - STRUCT_ORDER.indexOf(b); });
-      return '<div class="ut-bank ut-bank-small">' + shown.map(function (k) {
-        return '<span class="ut-bank-word">' + STRUCTURES[k] + '结构</span>';
+      // Lettered choices (A. 独体结构 …) so students answer like a multiple-choice question.
+      return '<div class="ut-bank ut-bank-small">' + shown.map(function (k, i) {
+        return '<span class="ut-bank-word"><b>' + LETTERS[i] + '.</b> ' + STRUCTURES[k] + '结构</span>';
       }).join('') + '</div><ol class="ut-list ut-cols-4">' + qs.map(function (c) {
-        return '<li class="ut-item ut-inline"><span class="ut-hz">' + esc(c) + '</span>' + paren(STRUCTURES[facts(c).structure], ctx.answers, 3.5) + '</li>';
+        var k = facts(c).structure;
+        var key = LETTERS[shown.indexOf(k)] + ' ' + STRUCTURES[k];
+        return '<li class="ut-item ut-inline"><span class="ut-hz">' + esc(c) + '</span>' + paren(key, ctx.answers, 3) + '</li>';
       }).join('') + '</ol>';
     },
 
@@ -803,7 +807,7 @@
       var vocabSet = {};
       ctx.items.forEach(function (it) { vocabSet[it.hz] = true; });
       var sentences = pick(ctx.sentences.filter(function (s) { return Array.from(s).length >= 4; }), ctx.count, ctx.rng);
-      if (!sentences.length) return ctx.note('连词成句需要例句（第 1 步）。Add sentences in step 1.');
+      if (!sentences.length) return ctx.note('连词成句需要例句（第 2 步）。Add sentences in step 2.');
       ctx.used(sentences.length);
       return '<ol class="ut-list">' + sentences.map(function (s) {
         var punct = (s.match(END_PUNCT) || [''])[0];
@@ -820,13 +824,13 @@
 
     reading: function (ctx) {
       var s = ctx.s;
-      if (!s.readText.trim()) return ctx.note('在第 3 步粘贴短文和题目。Paste a passage and questions in step 3.');
+      if (!s.readText.trim()) return ctx.note('在第 4 步粘贴短文和题目。Paste a passage and questions in step 4.');
       var qs = parseQuestions(s.readQs);
       ctx.used(qs.length);
       var paras = s.readText.split(/\r?\n/).map(function (p) { return p.trim(); }).filter(Boolean);
       var html = '<div class="ut-passage ut-item">' + (s.readTitle ? '<h4>' + passageRuby(s.readTitle, ctx) + '</h4>' : '') +
         paras.map(function (p) { return '<p>' + passageRuby(p, ctx) + '</p>'; }).join('') + '</div>';
-      if (!qs.length) return html + ctx.note('还没有题目。Add questions in step 3.');
+      if (!qs.length) return html + ctx.note('还没有题目。Add questions in step 4.');
       return html + '<ol class="ut-list ut-reading-qs">' + qs.map(function (q) {
         if (q.kind === 'tf') {
           return '<li class="ut-item ut-inline">' + paren(q.answer, ctx.answers, 2) + ' ' + rubyText(q.q, ctx.pinyin) + '</li>';
@@ -1049,7 +1053,7 @@
       (s.subtitle ? '<p>' + esc(s.subtitle) + '</p>' : '') +
       '<p class="ut-meta">' + (s.time ? '考试时间：' + esc(s.time) + ' 分钟　　' : '') + '满分：' + data.total + ' 分</p></header>';
     if (s.info && !answers) {
-      html += '<div class="ut-info"><span>姓名 <i></i></span><span>班级 <i></i></span><span>日期 <i></i></span><span class="ut-info-score">得分 <i></i></span></div>';
+      html += '<div class="ut-info"><span>姓名 <i></i></span><span>班级 <i></i></span>' + (s.classNo ? '<span class="ut-info-short">班号 <i></i></span>' : '') + '<span>日期 <i></i></span><span class="ut-info-score">得分 <i></i></span></div>';
     }
 
     var hasEmoji = false;

@@ -388,3 +388,6 @@
 .ut-grid2 > * { min-width: 0; }
 .ut-controls select { max-width: 100%; }
 .ut-essay-head.has-pinyin p { line-height: 2.3; }
+.ut-info .ut-info-short { flex: .55; }
+.ut-info .ut-info-short i { min-width: 10mm; }
+.ut-check-sub { padding-left: 26px; }

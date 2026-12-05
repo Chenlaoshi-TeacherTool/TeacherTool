@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
   <link rel="stylesheet" href="/stylesheets/site-theme.css">
-  <link rel="stylesheet" href="/low-prep/unit-test-maker/unit-test-maker.css?v=3">
+  <link rel="stylesheet" href="/low-prep/unit-test-maker/unit-test-maker.css?v=4">
   <style id="ut-page-size">@page { size: A4; margin: 12mm; }</style>
 </head>
 <body class="ut-page">
@@ -28,6 +28,34 @@
         <section class="ut-panel">
           <div class="ut-panel-heading">
             <span class="ut-step">1</span>
+            <h2>考卷信息 · Test details</h2>
+          </div>
+          <label for="ut-title" class="ut-label">标题 Title</label>
+          <input type="text" id="ut-title" placeholder="第一单元测试">
+          <label for="ut-subtitle" class="ut-label">副标题 Subtitle <small>年级也写这里，AI 出题会参考 · include the grade; AI reading uses it</small></label>
+          <input type="text" id="ut-subtitle" placeholder="三年级 · Unit 1">
+          <div class="ut-grid2">
+            <div>
+              <label for="ut-time" class="ut-label">考试时间（分钟）Minutes</label>
+              <input type="text" id="ut-time" inputmode="numeric" placeholder="40">
+            </div>
+            <div>
+              <label for="ut-versions" class="ut-label">试卷 Versions</label>
+              <select id="ut-versions">
+                <option value="1">1</option>
+                <option value="2">A 卷 + B 卷</option>
+              </select>
+            </div>
+          </div>
+          <div class="ut-checks">
+            <label class="ut-check"><input type="checkbox" id="ut-info" checked> <span>姓名 / 班级 / 得分栏 Name, class and score line</span></label>
+            <label class="ut-check ut-check-sub"><input type="checkbox" id="ut-class-no"> <span>加班号 Class number</span></label>
+          </div>
+        </section>
+
+        <section class="ut-panel">
+          <div class="ut-panel-heading">
+            <span class="ut-step">2</span>
             <h2>生词 · Vocabulary</h2>
           </div>
           <p class="ut-hint">一行一个词：<code>汉字 | 拼音 | English | 🍎</code>。拼音、英文可以不填；最后可以放一个 emoji，指定看图写词用的图。<br>One word per line. Pinyin and English are optional; add an emoji at the end to choose the picture.</p>
@@ -45,7 +73,7 @@
 
         <section class="ut-panel">
           <div class="ut-panel-heading">
-            <span class="ut-step">2</span>
+            <span class="ut-step">3</span>
             <h2>题型和分值 · Parts &amp; points</h2>
           </div>
           <div class="ut-type-head"><span>题型 Part</span><span>题数 Items</span><span>分值 Points</span></div>
@@ -55,7 +83,7 @@
 
         <section class="ut-panel">
           <div class="ut-panel-heading">
-            <span class="ut-step">3</span>
+            <span class="ut-step">4</span>
             <h2>阅读 · Reading</h2>
           </div>
           <p class="ut-hint">粘贴一篇短文再写题目，或者让 AI 按本课生词写一篇（会员）。Paste a passage and write the questions, or let AI write one from the unit’s words (members).</p>
@@ -137,7 +165,7 @@
 
         <section class="ut-panel">
           <div class="ut-panel-heading">
-            <span class="ut-step">4</span>
+            <span class="ut-step">5</span>
             <h2>作文 · Writing</h2>
           </div>
           <label for="ut-essay-title" class="ut-label">题目 Topic</label>
@@ -168,7 +196,7 @@
 
         <section class="ut-panel">
           <div class="ut-panel-heading">
-            <span class="ut-step">5</span>
+            <span class="ut-step">6</span>
             <h2>汉字信息 · Character facts</h2>
           </div>
           <p class="ut-hint">部首、笔画和结构是自动查的，和课本不一样的地方可以直接改，下次还记得。Looked up automatically; correct anything that differs from your textbook and it is remembered.</p>
@@ -178,26 +206,10 @@
 
         <section class="ut-panel">
           <div class="ut-panel-heading">
-            <span class="ut-step">6</span>
-            <h2>版面 · Layout</h2>
+            <span class="ut-step">7</span>
+            <h2>打印设置 · Print settings</h2>
           </div>
-          <label for="ut-title" class="ut-label">标题 Title</label>
-          <input type="text" id="ut-title" placeholder="第一单元测试">
-          <label for="ut-subtitle" class="ut-label">副标题 Subtitle</label>
-          <input type="text" id="ut-subtitle" placeholder="三年级 · Unit 1">
-
           <div class="ut-grid2">
-            <div>
-              <label for="ut-time" class="ut-label">考试时间（分钟）Minutes</label>
-              <input type="text" id="ut-time" inputmode="numeric" placeholder="40">
-            </div>
-            <div>
-              <label for="ut-versions" class="ut-label">试卷 Versions</label>
-              <select id="ut-versions">
-                <option value="1">1</option>
-                <option value="2">A 卷 + B 卷</option>
-              </select>
-            </div>
             <div>
               <label for="ut-paper" class="ut-label">纸张 Paper</label>
               <select id="ut-paper">
@@ -225,7 +237,6 @@
 
           <div class="ut-checks">
             <label class="ut-check"><input type="checkbox" id="ut-pinyin"> <span>题目加拼音 Pinyin on questions</span></label>
-            <label class="ut-check"><input type="checkbox" id="ut-info" checked> <span>姓名 / 班级 / 得分栏 Name, class and score line</span></label>
             <label class="ut-check"><input type="checkbox" id="ut-answers" checked> <span>附答案和评分标准 Add answer key &amp; rubric</span></label>
           </div>
           <div id="ut-zh-slot" class="zh-script-slot"></div>
@@ -254,7 +265,7 @@
   <script src="/shared/zh-content.js?v=4"></script>
   <script src="/shared/emoji-core.js?v=learned-emoji-1"></script>
   <script src="/shared/wordlist-handoff.js?v=1"></script>
-  <script src="/low-prep/unit-test-maker/unit-test-maker.js?v=4" defer></script>
+  <script src="/low-prep/unit-test-maker/unit-test-maker.js?v=6" defer></script>
   <script src="/javascripts/account-coming-soon.js"></script>
   <script src="/javascripts/milk-tea-footer.js"></script>
 </body>
