@@ -8,7 +8,7 @@
   <title>词卡配对 · Word Match - Chen Laoshi's Teaching Toolkit</title>
   <%- include('../partials/seo', { pageDescription: 'Build Chinese words or match them with pinyin and English. 点击两张卡来组词，或把汉字和拼音、英文配成一对。', noindex: studentView }) %>
   <link rel="stylesheet" href="/stylesheets/site-theme.css">
-  <link rel="stylesheet" href="/teaching-tools/word-match/match.css">
+  <link rel="stylesheet" href="/teaching-tools/word-match/match.css?v=7">
   <% if (!studentView) { %>
   <link rel="stylesheet" href="/shared/game-sharing.css?v=template1">
   <script defer src="/shared/game-sharing.js?v=zh1"></script>
@@ -16,7 +16,7 @@
   <script defer src="/shared/zh-script.js?v=4"></script>
   <script defer src="/shared/zh-content.js?v=4"></script>
   <% } %>
-  <script defer src="/teaching-tools/word-match/match.js?v=4"></script>
+  <script defer src="/teaching-tools/word-match/match.js?v=5"></script>
 </head>
 <body class="word-match-page<%= studentView ? ' student-view' : '' %>">
   <main id="word-match">
@@ -72,7 +72,10 @@
     <section id="play" hidden>
       <div class="toolbar">
         <button id="settings-back" type="button"<%= studentView ? ' hidden' : '' %>><%= copy('返回设置', 'Back to settings') %></button>
-        <p id="progress"></p>
+        <div class="toolbar-end">
+          <button id="sound" type="button" aria-pressed="true"></button>
+          <p id="progress"></p>
+        </div>
       </div>
       <h1 id="prompt" tabindex="-1"></h1>
       <div id="board"></div>

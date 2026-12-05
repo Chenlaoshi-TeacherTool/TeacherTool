@@ -1,5 +1,13 @@
 body.word-match-page { margin: 0; }
 
+/* 楷体 for the Chinese cards. Local KaiTi / STKaiti first; devices without
+   one (Chromebooks) download LXGW WenKai. */
+@font-face {
+  font-family: "LXGW WenKai";
+  src: url("/fonts/LXGWWenKai-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
 #word-match {
   width: min(100% - 32px, 1040px);
   margin: auto;
@@ -44,6 +52,8 @@ body.word-match-page { margin: 0; }
   .primary { background: var(--chalk); color: white; border-color: var(--chalk); }
   :focus-visible { outline: 3px solid var(--sun-deep); outline-offset: 3px; }
   #progress { font-weight: 750; }
+  .toolbar-end { display: flex; align-items: center; gap: 16px; }
+  #sound[aria-pressed="false"] { color: var(--muted); }
   #prompt { text-align: center; margin: 8px 0 18px; }
   .split, .cards { display: grid; gap: clamp(8px, 1.5vw, 16px); }
   .split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -88,6 +98,10 @@ body.word-match-page { margin: 0; }
     box-shadow: 0 0 0 4px var(--coral);
     animation: wm-wrong 420ms ease-in-out;
   }
+  /* Kai has no bold: a faux-bold Kai smears, so keep it regular and a bit larger. */
+  .wm-card:lang(zh), #play:has(#board.mixed) #answer { font-family: "KaiTi", "STKaiti", "Kaiti SC", "LXGW WenKai", serif; font-weight: 400; }
+  .wm-card:lang(zh) { font-size: clamp(1.2rem, 3.6vw, 3rem); }
+  .wm-card:lang(zh-Latn), .wm-card:lang(en) { font-family: inherit; font-weight: 700; font-size: clamp(1rem, 3vw, 2.5rem); }
   .wm-card.cleared { opacity: 0; visibility: hidden; pointer-events: none; }
   /* Copies that fly to the middle of the board on a match (match.js). */
   .wm-fly {
@@ -98,7 +112,6 @@ body.word-match-page { margin: 0; }
     place-items: center;
     pointer-events: none;
     background: #fff;
-    font-weight: 700;
     color: var(--chalk-deep);
     border: 2px solid #3e9b68;
     box-shadow: 0 0 0 4px #3e9b68, 0 18px 36px #194f4540;

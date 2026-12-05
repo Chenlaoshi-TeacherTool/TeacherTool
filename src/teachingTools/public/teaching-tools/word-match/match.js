@@ -118,6 +118,22 @@
   }
   if ('speechSynthesis' in window) speechSynthesis.getVoices(); // Chrome loads the list on first ask
 
+  // 🔊 / 🔇 on the game screen; it is the same setting as the checkbox in setup.
+  const sound = element('sound');
+  function paintSound() {
+    const on = element('speak').checked;
+    sound.setAttribute('aria-pressed', String(on));
+    sound.textContent = on ? copy('🔊 读词：开', '🔊 Read aloud: on') : copy('🔇 读词：关', '🔇 Read aloud: off');
+  }
+  sound.hidden = !('speechSynthesis' in window);
+  sound.addEventListener('click', () => {
+    element('speak').checked = !element('speak').checked;
+    if (!element('speak').checked) speechSynthesis.cancel();
+    paintSound();
+  });
+  element('speak').addEventListener('change', paintSound);
+  paintSound();
+
   // Copies of the two cards fly to the middle of the board, side by side in word
   // order, hold for a moment while the word is read, then shrink away.
   async function flyAway(cards, onLand) {
@@ -343,6 +359,7 @@
     mode.value = data.mode;
     element('limit').value = String(data.limit);
     element('speak').checked = data.speak !== false;
+    paintSound();
     custom.checked = Boolean(data.custom);
     // Put the text straight into the box that matches the mode, so updatePreview does not swap it.
     editingCustom = mode.value === 'word' && custom.checked;
